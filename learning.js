@@ -1,7 +1,7 @@
  function openT9() {
       const preset = localStorage.getItem("cloak_preset") || "default";
 
-      let title = "T9 OS";
+      let title = "CyberOS";
       let favicon = "favicon.png";
 
       switch (preset) {

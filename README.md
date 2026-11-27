@@ -1,6 +1,6 @@
-# ⭐ T9 OS — The Web-Based Operating System
+# ⭐ CyberOS — The Web-Based Operating System
 
-T9 OS is one of the **best unblocked games websites** and a full **OS inside your web browser**. It includes an AI-powered assistant, a real chat system, tons of games, and a fast proxy — all in one place.
+CyberOS is one of the **best unblocked games websites** and a full **OS inside your web browser**. It includes an AI-powered assistant, a real chat system, tons of games, and a fast proxy — all in one place.
 
 ---
 
@@ -8,7 +8,7 @@ T9 OS is one of the **best unblocked games websites** and a full **OS inside you
 
 ### 🧠 AI Chatbot
 
-T9 OS includes a built-in AI assistant that can help with anything from schoolwork to playing games.
+CyberOS includes a built-in AI assistant that can help with anything from schoolwork to playing games.
 
 ### 💬 Chat With Friends
 
@@ -28,11 +28,11 @@ A clean, fast, desktop-like UI that feels like you’re using a real operating s
 
 ---
 
-## 🔧 Deploy Your Own T9 OS
+## 🔧 Deploy Your Own CyberOS
 
 Click the button below to instantly clone and deploy it on Vercel:
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/t9lat22/t9os)
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/Nico72912/CyberOS)
 
 ---
 
@@ -46,7 +46,7 @@ Click the button below to instantly clone and deploy it on Vercel:
 
 ---
 
-## 🌟 Why T9 OS?
+## 🌟 Why CyberOS?
 
 * Works at school
 * No extensions needed

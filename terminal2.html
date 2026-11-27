@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>T9 OS</title>
+<title>CyberOS</title>
 <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -83,7 +83,7 @@
 
 <script>
 // ================================================================
-//  T9 OS — Single File Terminal
+//  CyberOS — Single File Terminal
 //  To add a command: add an entry to the COMMANDS object below.
 //  Format: commandName: { desc, usage, run(args) => string|string[] }
 // ================================================================
@@ -95,10 +95,10 @@ let FS = {
   "/home/user":               { type: "dir" },
   "/home/user/documents":     { type: "dir" },
   "/home/user/projects":      { type: "dir" },
-  "/home/user/readme.txt":    { type: "file", content: "Welcome to T9 OS!\nType 'help' to see all commands.\nEnjoy hacking around :)" },
-  "/home/user/hello.js":      { type: "file", content: 'console.log("Hello from T9 OS!");' },
+  "/home/user/readme.txt":    { type: "file", content: "Welcome to CyberOS!\nType 'help' to see all commands.\nEnjoy hacking around :)" },
+  "/home/user/hello.js":      { type: "file", content: 'console.log("Hello from CyberOS!");' },
   "/etc":                     { type: "dir" },
-  "/etc/hostname":            { type: "file", content: "t9os" },
+  "/etc/hostname":            { type: "file", content: "cyberos" },
   "/tmp":                     { type: "dir" },
 };
 
@@ -397,11 +397,11 @@ const COMMANDS = {
 
   // ── SYSTEM ────────────────────────────────────────────────────
   whoami:   { desc: "Print current user",     usage: "whoami",    run: () => cc.ok("user") },
-  hostname: { desc: "Print hostname",          usage: "hostname",  run: () => FS["/etc/hostname"]?.content || "t9os" },
+  hostname: { desc: "Print hostname",          usage: "hostname",  run: () => FS["/etc/hostname"]?.content || "cyberos" },
 
   uname: {
     desc: "Print system info", usage: "uname [-a]",
-    run: (args) => args.includes("-a") ? "T9 OS 1.0.0 Vanilla #1 SMP Tue Apr 21 2026 x86_64 GNU/JavaScript" : "T9 OS"
+    run: (args) => args.includes("-a") ? "CyberOS 1.0.0 Vanilla #1 SMP Tue Apr 21 2026 x86_64 GNU/JavaScript" : "CyberOS"
   },
 
   uptime: {
@@ -487,7 +487,7 @@ const COMMANDS = {
     desc: "List running processes (mock)", usage: "ps",
     run: () => [
       `${cc.bold("PID")}  ${cc.bold("TTY")}     ${cc.bold("CMD")}`,
-      `  ${cc.cyan("1")}   pts/0  t9os`,
+      `  ${cc.cyan("1")}   pts/0  cyberos`,
       `  ${cc.cyan("2")}   pts/0  bash`,
       `  ${cc.cyan("3")}   pts/0  node`,
     ]
@@ -546,7 +546,7 @@ const COMMANDS = {
   banner: {
     desc: "Print large ASCII-style text", usage: "banner <text>",
     run: (args) => {
-      const text = (args.join(" ") || "T9 OS").toUpperCase().slice(0,8);
+      const text = (args.join(" ") || "CyberOS").toUpperCase().slice(0,8);
       return [`<span style="color:#61afef;font-size:0.8em;letter-spacing:3px;font-weight:bold">${text.split("").map(ch=>`[${ch}]`).join("")}</span>`];
     }
   },
@@ -600,7 +600,7 @@ const COMMANDS = {
         "Fun":             ["cowsay","banner","matrix","fortune"],
       };
       const lines = [
-        cc.bold("┌─── T9 OS Commands ───────────────────────────────────┐"),
+        cc.bold("┌─── CyberOS Commands ───────────────────────────────────┐"),
         cc.bold("│") + cc.dim(" Type 'help &lt;cmd&gt;' for detailed usage of any command ") + cc.bold("│"),
         cc.bold("└──────────────────────────────────────────────────────┘"),
         "",
@@ -635,7 +635,7 @@ function execute(raw) {
 // ── RENDER ──────────────────────────────────────────────────────
 function promptHTML() {
   const path = CWD.replace("/home/user", "~");
-  return `<span class="prompt-user">user</span><span class="prompt-at">@</span><span class="prompt-host">t9os</span><span class="prompt-colon">:</span><span class="prompt-path">${path}</span><span class="prompt-sym">$ </span>`;
+  return `<span class="prompt-user">user</span><span class="prompt-at">@</span><span class="prompt-host">cyberos</span><span class="prompt-colon">:</span><span class="prompt-path">${path}</span><span class="prompt-sym">$ </span>`;
 }
 
 function updatePrompt() {
@@ -705,8 +705,8 @@ function boot() {
     `<span style="color:#c678dd;font-weight:bold">   ██║    █████╔╝    ╚██████╔╝███████║</span>`,
     `<span style="color:#c678dd;font-weight:bold">   ╚═╝    ╚════╝      ╚═════╝ ╚══════╝</span>`,
     ``,
-    `<span class="c-ok">T9 OS — Linux-like shell with JS execution • Type </span><span class="c-bold">help</span><span class="c-ok"> to get started</span>`,
-    `<span class="c-dim">T9 OS v1.0.0 | Session started ${new Date().toLocaleString()}</span>`,
+    `<span class="c-ok">CyberOS — Linux-like shell with JS execution • Type </span><span class="c-bold">help</span><span class="c-ok"> to get started</span>`,
+    `<span class="c-dim">CyberOS v1.0.0 | Session started ${new Date().toLocaleString()}</span>`,
     ``,
   ]);
   updatePrompt();

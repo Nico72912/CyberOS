@@ -28,7 +28,7 @@
 
       case "default":
       default:
-        document.title = "T9 OS";
+        document.title = "CyberOS";
         setFavicon("/favicon.ico"); // your site icon
         break;
     }

@@ -1,1 +1,1 @@
-alert("T9 OS connected")
+alert("CyberOS connected")

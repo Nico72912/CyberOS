@@ -8,7 +8,7 @@ win.document.write(`
 <!DOCTYPE html>
 <html>
 <head>
-  <title>T9 OS</title>
+  <title>CyberOS</title>
   <link rel="icon" type="image/x-icon" href="${defaultFavicon}">
 </head>
 <body style="margin:0; padding:0; overflow:hidden;"></body>
@@ -33,7 +33,7 @@ var favicon = win.document.querySelector("link[rel='icon']");
 // Function to sync title + favicon from iframe
 function syncFromIframe(iframeDoc) {
   // Mirror title
-  win.document.title = iframeDoc.title || "T9 OS";
+  win.document.title = iframeDoc.title || "CyberOS";
 
   // Mirror favicon
   const iframeIcon = iframeDoc.querySelector("link[rel~='icon']");
