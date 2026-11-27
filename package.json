@@ -1,0 +1,10 @@
+{
+  "name": "cyberos",
+  "version": "1.0.0",
+  "private": true,
+  "description": "CyberOS - web based operating system",
+  "dependencies": {
+    "@titaniumnetwork-dev/ultraviolet": "^3.2.10",
+    "libsodium-wrappers": "^0.7.13"
+  }
+}
