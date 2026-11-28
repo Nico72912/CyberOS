@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Sustituye por el UID de tu cuenta de administrador
+    // (Firebase Console > Authentication > Users > columna "User UID").
+    function isAdmin() {
+      return request.auth != null && request.auth.uid == 'PEGA_AQUI_EL_UID_DEL_ADMIN';
+    }
+
+    match /users/{uid} {
+      // Cada usuario solo lee su propia ficha; el administrador lee todas.
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+
+      // Al pedir acceso solo se puede crear la ficha propia y siempre como "pending".
+      allow create: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['username', 'name', 'status', 'createdAt', 'lastSeen'])
+        && request.resource.data.status == 'pending'
+        && request.resource.data.username is string
+        && request.resource.data.username.size() >= 3
+        && request.resource.data.username.size() <= 20
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 40;
+
+      // El usuario solo puede actualizar su "lastSeen"; el administrador, todo.
+      allow update: if isAdmin()
+        || (request.auth != null
+            && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastSeen']));
+
+      allow delete: if isAdmin();
+    }
+
+    match /activity/{id} {
+      allow create: if request.auth != null
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['uid', 'username', 'page', 'ts']);
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+  }
+}

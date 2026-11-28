@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>CyberOS · Panel de administrador</title>
+<link rel="shortcut icon" href="favicon.png">
+<style>
+  :root { --bg:#0b0f1a; --card:#141a2b; --line:#26304a; --text:#e8ecf6; --muted:#8c97b2; --accent:#4da3ff; --ok:#3ddc97; --bad:#ff6b6b; --warn:#ffc857; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 20px; border-bottom:1px solid var(--line); background:var(--card); position:sticky; top:0; }
+  h1 { margin:0; font-size:1.1rem; }
+  main { max-width:980px; margin:0 auto; padding:20px 16px 60px; }
+  h2 { font-size:1rem; margin:28px 0 10px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.06em; }
+  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+  .stat b { display:block; font-size:1.6rem; }
+  .stat span { color:var(--muted); font-size:.82rem; }
+  .box { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:auto; }
+  table { width:100%; border-collapse:collapse; font-size:.9rem; min-width:560px; }
+  th, td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; }
+  th { color:var(--muted); font-weight:600; font-size:.78rem; text-transform:uppercase; letter-spacing:.05em; }
+  tr:last-child td { border-bottom:0; }
+  .empty { padding:18px; color:var(--muted); }
+  button { font:inherit; cursor:pointer; border:1px solid var(--line); background:#0f1424; color:var(--text); border-radius:8px; padding:6px 10px; }
+  button.ok { background:var(--ok); color:#03140c; border-color:transparent; font-weight:600; }
+  button.bad { color:var(--bad); }
+  .tag { padding:2px 8px; border-radius:99px; font-size:.75rem; font-weight:600; }
+  .pending { background:#3a2f12; color:var(--warn); } .approved { background:#10301f; color:var(--ok); } .blocked { background:#3a1620; color:var(--bad); }
+  .gate { min-height:100vh; display:grid; place-items:center; padding:16px; }
+  .gate form { width:100%; max-width:340px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; }
+  .gate input { width:100%; padding:10px 12px; margin:6px 0 12px; border-radius:10px; border:1px solid var(--line); background:#0f1424; color:var(--text); font:inherit; }
+  .gate .go { width:100%; background:var(--accent); color:#04101f; font-weight:700; padding:11px; }
+  .err { color:var(--bad); font-size:.85rem; min-height:1.2em; }
+  .hide { display:none; }
+</style>
+</head>
+<body>
+
+<section id="gate" class="gate">
+  <form id="loginForm">
+    <h1>Panel de administrador</h1>
+    <p class="err" id="gateErr"></p>
+    <input id="u" type="text" placeholder="Usuario" autocomplete="username">
+    <input id="p" type="password" placeholder="Contraseña" autocomplete="current-password">
+    <button class="go" type="submit">Entrar</button>
+  </form>
+</section>
+
+<div id="app" class="hide">
+  <header>
+    <h1>CyberOS · Administrador</h1>
+    <span><a href="class.html" style="color:var(--accent);margin-right:12px">Ver la web</a><button id="out" type="button">Salir</button></span>
+  </header>
+  <main>
+    <div class="stats">
+      <div class="stat"><b id="sPend">0</b><span>Solicitudes pendientes</span></div>
+      <div class="stat"><b id="sOk">0</b><span>Usuarios aprobados</span></div>
+      <div class="stat"><b id="sDay">0</b><span>Activos en 24 h</span></div>
+    </div>
+
+    <h2>Solicitudes pendientes</h2>
+    <div class="box" id="pendBox"></div>
+
+    <h2>Usuarios</h2>
+    <div class="box" id="userBox"></div>
+
+    <h2>Actividad reciente</h2>
+    <div class="box" id="actBox"></div>
+  </main>
+</div>
+
+<script src="firebase-config.js"></script>
+<script src="cyberos-auth.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var S, offs = [];
+
+  function esc(t) { var d = document.createElement("div"); d.textContent = t == null ? "" : String(t); return d.innerHTML; }
+  function when(ts) {
+    if (!ts || !ts.toDate) return "—";
+    var d = ts.toDate(), diff = (Date.now() - d.getTime()) / 1000;
+    if (diff < 60) return "hace un momento";
+    if (diff < 3600) return "hace " + Math.floor(diff / 60) + " min";
+    if (diff < 86400) return "hace " + Math.floor(diff / 3600) + " h";
+    return d.toLocaleDateString("es-ES") + " " + d.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function setStatus(id, status) { return S.db.collection("users").doc(id).update({ status: status }); }
+
+  function render(users) {
+    var pend = users.filter(function (u) { return u.status === "pending"; });
+    var day = users.filter(function (u) { return u.lastSeen && u.lastSeen.toDate && Date.now() - u.lastSeen.toDate().getTime() < 864e5; });
+    $("sPend").textContent = pend.length;
+    $("sOk").textContent = users.filter(function (u) { return u.status === "approved"; }).length;
+    $("sDay").textContent = day.length;
+
+    $("pendBox").innerHTML = pend.length ? "<table><tr><th>Usuario</th><th>Nombre</th><th>Pedido</th><th></th></tr>" + pend.map(function (u) {
+      return "<tr><td>" + esc(u.username) + "</td><td>" + esc(u.name) + "</td><td>" + when(u.createdAt) + "</td>" +
+        "<td><button class='ok' data-a='approved' data-id='" + u.id + "'>Aprobar</button> <button class='bad' data-a='blocked' data-id='" + u.id + "'>Rechazar</button></td></tr>";
+    }).join("") + "</table>" : "<div class='empty'>No hay solicitudes pendientes.</div>";
+
+    $("userBox").innerHTML = users.length ? "<table><tr><th>Usuario</th><th>Nombre</th><th>Estado</th><th>Última conexión</th><th></th></tr>" + users.map(function (u) {
+      var btns = u.status === "approved" ? "<button class='bad' data-a='blocked' data-id='" + u.id + "'>Bloquear</button>"
+        : "<button class='ok' data-a='approved' data-id='" + u.id + "'>Aprobar</button>";
+      return "<tr><td>" + esc(u.username) + "</td><td>" + esc(u.name) + "</td><td><span class='tag " + esc(u.status) + "'>" + esc(u.status) + "</span></td><td>" + when(u.lastSeen) + "</td><td>" + btns + " <button data-a='delete' data-id='" + u.id + "'>Borrar</button></td></tr>";
+    }).join("") + "</table>" : "<div class='empty'>Aún no hay usuarios.</div>";
+  }
+
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-a]");
+    if (!b) return;
+    var id = b.dataset.id, a = b.dataset.a;
+    if (a === "delete") {
+      if (!confirm("¿Borrar este usuario del panel? Su cuenta de acceso seguirá existiendo en Firebase, pero no podrá entrar.")) return;
+      S.db.collection("users").doc(id).delete();
+    } else setStatus(id, a);
+  });
+
+  function start() {
+    $("gate").classList.add("hide"); $("app").classList.remove("hide");
+    offs.push(S.db.collection("users").orderBy("createdAt", "desc").onSnapshot(function (q) {
+      render(q.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }));
+    }));
+    offs.push(S.db.collection("activity").orderBy("ts", "desc").limit(100).onSnapshot(function (q) {
+      $("actBox").innerHTML = q.empty ? "<div class='empty'>Sin actividad todavía.</div>" :
+        "<table><tr><th>Usuario</th><th>Página</th><th>Cuándo</th></tr>" + q.docs.map(function (d) {
+          var a = d.data(); return "<tr><td>" + esc(a.username) + "</td><td>" + esc(a.page) + "</td><td>" + when(a.ts) + "</td></tr>";
+        }).join("") + "</table>";
+    }));
+  }
+
+  $("out").onclick = function () { offs.forEach(function (f) { f(); }); S.auth.signOut().then(function () { location.reload(); }); };
+
+  $("loginForm").addEventListener("submit", async function (ev) {
+    ev.preventDefault(); $("gateErr").textContent = "";
+    try {
+      var c = await S.auth.signInWithEmailAndPassword(CyberAuth.toEmail($("u").value), $("p").value);
+      if (!CyberAuth.isAdmin(c.user)) { await S.auth.signOut(); $("gateErr").textContent = "Esta cuenta no es de administrador."; return; }
+      start();
+    } catch (e) { $("gateErr").textContent = "Usuario o contraseña incorrectos."; }
+  });
+
+  (async function () {
+    if (!CyberAuth.configured()) { $("gateErr").textContent = "Falta configurar firebase-config.js"; return; }
+    try {
+      S = await CyberAuth.ready();
+      S.auth.onAuthStateChanged(function (u) { if (u && CyberAuth.isAdmin(u) && $("app").classList.contains("hide")) start(); });
+    } catch (e) { $("gateErr").textContent = "No se pudo conectar con Firebase."; }
+  })();
+})();
+</script>
+</body>
+</html>
