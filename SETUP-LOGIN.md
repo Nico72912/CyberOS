@@ -1,32 +1,42 @@
-# Activar el login y el panel de administrador
+# Activar el login, las claves y el panel de administrador
 
 Mientras `firebase-config.js` tenga los valores `PEGA_...`, el login está desactivado y la web sigue abierta.
 
-## 1. Crear tu proyecto de Firebase (gratis)
-1. Entra en https://console.firebase.google.com y pulsa **Crear un proyecto** (puedes desactivar Google Analytics).
-2. **Authentication → Comenzar → Método de acceso → Correo electrónico/contraseña → Activar** (solo la primera opción, no el enlace por correo).
-3. **Firestore Database → Crear base de datos → modo producción**, elige una región europea (por ejemplo `eur3`).
-4. **Configuración del proyecto (⚙) → Tus apps → icono `</>` (Web)** → registra la app y copia el objeto `firebaseConfig`.
+## 1. Proyecto de Firebase (gratis)
+1. https://console.firebase.google.com → **Crear un proyecto** (sin Analytics).
+2. **Authentication → Comenzar → Correo electrónico/contraseña → Activar** (solo la primera opción).
+3. **Firestore Database → Crear base de datos → modo producción**, región `eur3`.
+4. **Configuración (⚙) → Tus apps → `</>` (Web)** → registra la app y copia `firebaseConfig`.
 
-## 2. Poner tu configuración
-Edita `firebase-config.js` y pega `apiKey`, `authDomain`, `projectId` y `appId`.
-La `apiKey` de Firebase para web es pública por diseño; lo que protege tus datos son las reglas del paso 4.
+## 2. Configuración
+Pega `apiKey`, `authDomain`, `projectId` y `appId` en `firebase-config.js`. (La apiKey web es pública por diseño; lo que protege tus datos son las reglas.)
 
-## 3. Crear tu cuenta de administrador
-1. Abre `/login.html` → **Pedir acceso** y regístrate con tu usuario.
-2. En Firebase Console → **Authentication → Users** copia el **User UID** de esa cuenta.
-3. Pégalo en `firebase-config.js` (`CYBEROS_ADMIN_UID`) y en `firestore.rules` (función `isAdmin`).
+## 3. Tu cuenta de administrador (la primera clave)
+Como crear una cuenta exige una clave, la primera se crea a mano **una sola vez**:
+1. En Firebase → **Authentication → Users → Add user**: correo `administrador@cyberos-login.com` y tu contraseña.
+2. Copia su **User UID** y pégalo en `firebase-config.js` (`CYBEROS_ADMIN_UID`) y en `firestore.rules` (función `isAdmin`).
+3. En **Firestore → Reglas** pega `firestore.rules` y **Publica**.
+4. Entra en `/panel.html` con usuario `administrador`. La primera vez te pedirá crear el **PIN**; luego te lo pide siempre.
 
-## 4. Publicar las reglas
-Firebase Console → **Firestore Database → Reglas** → pega el contenido de `firestore.rules` → **Publicar**.
+## 4. Dominio autorizado
+Firebase → **Authentication → Configuración → Dominios autorizados** → añade tu dirección de Cloudflare (`cyberos.<tu-subdominio>.workers.dev`).
 
-## 5. Autorizar tu dominio
-Firebase Console → **Authentication → Configuración → Dominios autorizados** → añade tu dirección de Vercel (por ejemplo `cyberos-os.vercel.app`).
+## 5. Puerta en el servidor (Cloudflare)
+En Cloudflare → tu Worker `cyberos` → **Settings → Variables and Secrets** → **Add** → tipo **Secret**:
+- Nombre: `SESSION_SECRET`
+- Valor: una cadena larga y aleatoria (por ejemplo, 40 caracteres cualquiera). No la compartas.
+
+Con eso, todas las páginas exigen una cookie firmada: sin pasar por el login no se entra, ni escribiendo la dirección de `start.html`. Sin ese secreto, la web queda abierta (a propósito, para que no te quedes fuera mientras configuras).
 
 ## Uso
-- La gente entra por `/login.html`, pide acceso y espera. Tú entras en `/panel.html` con tu cuenta, aprobada o rechazas, y ves la última conexión y las páginas visitadas.
-- `class.html` (la entrada del sistema) comprueba la sesión; quien no esté aprobado vuelve al login.
+- **Generar claves:** en el panel, sección *Claves de acceso*: días (30 por defecto, 0 = ilimitado), cantidad y nota. La clave se copia al portapapeles. Los días cuentan desde que la persona la usa.
+- **Crear cuenta:** la persona va a `/login.html` → *Crear cuenta*, escribe usuario, contraseña y la clave. Sin clave válida no queda ninguna cuenta.
+- **Gestionar:** en *Usuarios* puedes dar **+30 días**, **Ilimitado**, **Bloquear** o **Borrar**. Al caducar, no puede entrar.
+- **Invitado:** el botón *Jugar como invitado* abre `guest.html` con 5 juegos (2048, Tetris, Wordle, Pac-Man, Snake). Para cambiar la lista edita `GUEST_PAGES` en `cf/worker.js` y los enlaces en `guest.html`.
 
-## Limitaciones
-- La puerta es del lado del cliente: controla la entrada por `class.html`, pero alguien que conozca la dirección de otra página (por ejemplo `start.html`) podría abrirla directamente.
-- Se guardan usuario, nombre y páginas visitadas. Si los usuarios son menores, necesitas el permiso de sus tutores y un aviso de privacidad (la pantalla de solicitud ya incluye un aviso).
+## Límites que conviene saber
+- La caducidad se aplica al iniciar sesión y cada 12 h como máximo (la cookie nunca dura más que la cuenta).
+- Firebase deja crear la cuenta de acceso aunque no haya clave, pero queda vacía y el sistema la borra; sin clave no tiene permisos para nada.
+- El PIN es una segunda capa en el navegador; la seguridad real del panel es tu cuenta de administrador y las reglas de Firestore.
+- Cloudflare gratis permite unas 100.000 ejecuciones de Worker al día; las imágenes y scripts no cuentan, las páginas sí.
+- Se guardan usuario, nombre y páginas visitadas. Si hay menores, necesitas permiso de sus tutores.

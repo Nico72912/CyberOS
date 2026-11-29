@@ -1,7 +1,7 @@
 // Puerta de entrada: solo deja pasar a usuarios con sesión y aprobados.
 // Si Firebase no está configurado (firebase-config.js), no hace nada y la web sigue abierta.
-// Nota: es una protección del lado del cliente. Sirve para controlar el acceso a la web,
-// pero no impide que alguien abra directamente páginas como start.html.
+// Esta es la capa del lado del cliente. La que no se puede saltar es la del servidor
+// (cf/worker.js en Cloudflare), que exige una cookie de sesión firmada en cada página.
 (function () {
   if (!window.CyberAuth || !CyberAuth.configured()) return;
 
@@ -19,7 +19,7 @@
       if (!user) return toLogin();
       if (!CyberAuth.isAdmin(user)) {
         var snap = await s.db.collection("users").doc(user.uid).get();
-        if (!snap.exists || snap.data().status !== "approved") return toLogin();
+        if (!snap.exists || !CyberAuth.isActive(snap.data())) return toLogin();
       }
       root.style.visibility = "";
       CyberAuth.logVisit(s.auth, s.db, user);

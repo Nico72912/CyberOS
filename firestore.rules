@@ -8,22 +8,32 @@ service cloud.firestore {
       return request.auth != null && request.auth.uid == 'PEGA_AQUI_EL_UID_DEL_ADMIN';
     }
 
+    // ---- Usuarios ----
     match /users/{uid} {
       // Cada usuario solo lee su propia ficha; el administrador lee todas.
       allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
 
-      // Al pedir acceso solo se puede crear la ficha propia y siempre como "pending".
+      // Crear la cuenta SOLO es posible canjeando una clave libre, en un mismo lote:
+      //  - la ficha nace "approved" con los días de la clave (trialDays),
+      //  - y la clave queda marcada como usada por este usuario.
       allow create: if request.auth != null
         && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['username', 'name', 'status', 'createdAt', 'lastSeen'])
-        && request.resource.data.status == 'pending'
+        && request.resource.data.keys().hasOnly(['username', 'name', 'status', 'createdAt', 'lastSeen', 'token', 'trialDays', 'redeemedAt'])
+        && request.resource.data.status == 'approved'
         && request.resource.data.username is string
         && request.resource.data.username.size() >= 3
         && request.resource.data.username.size() <= 20
         && request.resource.data.name is string
-        && request.resource.data.name.size() <= 40;
+        && request.resource.data.name.size() <= 40
+        && request.resource.data.token is string
+        && request.resource.data.redeemedAt == request.time
+        && exists(/databases/$(database)/documents/tokens/$(request.resource.data.token))
+        && get(/databases/$(database)/documents/tokens/$(request.resource.data.token)).data.usedBy == null
+        && getAfter(/databases/$(database)/documents/tokens/$(request.resource.data.token)).data.usedBy == uid
+        && request.resource.data.trialDays == get(/databases/$(database)/documents/tokens/$(request.resource.data.token)).data.days;
 
-      // El usuario solo puede actualizar su "lastSeen"; el administrador, todo.
+      // El usuario solo puede actualizar su "lastSeen"; el administrador, todo
+      // (aprobar, bloquear, poner caducidad o acceso ilimitado).
       allow update: if isAdmin()
         || (request.auth != null
             && request.auth.uid == uid
@@ -32,6 +42,29 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ---- Claves de acceso (tokens) ----
+    match /tokens/{code} {
+      // Una clave solo se puede consultar por su código exacto (no se pueden listar);
+      // el listado, la creación y el borrado son solo del administrador.
+      allow get: if request.auth != null;
+      allow list, create, delete: if isAdmin();
+      // Un usuario solo puede marcar una clave LIBRE como usada por él mismo,
+      // y solo si en ese mismo lote crea su ficha con esa clave.
+      allow update: if isAdmin()
+        || (request.auth != null
+            && resource.data.usedBy == null
+            && request.resource.data.usedBy == request.auth.uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedAt'])
+            && request.resource.data.usedAt == request.time
+            && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.token == code);
+    }
+
+    // ---- PIN del panel (solo administrador) ----
+    match /config/{doc} {
+      allow read, write: if isAdmin();
+    }
+
+    // ---- Actividad ----
     match /activity/{id} {
       allow create: if request.auth != null
         && request.resource.data.uid == request.auth.uid

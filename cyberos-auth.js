@@ -22,6 +22,29 @@
     validUser: function (u) { return /^[a-z0-9_]{3,20}$/.test(String(u).trim().toLowerCase()); },
     // Firebase Auth pide un correo; el usuario solo escribe un nombre de usuario.
     toEmail: function (u) { return String(u).trim().toLowerCase() + "@cyberos-login.com"; },
+    // Normaliza una clave: mayúsculas, sin guiones ni espacios.
+    normToken: function (t) { return String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); },
+    // ¿La cuenta sigue vigente? data = ficha users/{uid}.
+    // Reglas: bloqueada -> no; "unlimited" o clave con 0 días -> sí;
+    // expiresAt (puesto por el administrador) manda; si no, redeemedAt + trialDays.
+    isActive: function (data) {
+      if (!data || data.status !== "approved") return false;
+      if (data.unlimited === true) return true;
+      var now = Date.now();
+      if (data.expiresAt && data.expiresAt.toMillis) return now < data.expiresAt.toMillis();
+      if (data.trialDays > 0 && data.redeemedAt && data.redeemedAt.toMillis)
+        return now < data.redeemedAt.toMillis() + data.trialDays * 864e5;
+      return true;
+    },
+    // Pide al servidor una cookie de sesión (solo existe en Cloudflare; en otros hosts se ignora).
+    serverSession: async function (user) {
+      try {
+        var idToken = await user.getIdToken(true);
+        var r = await fetch("/api/session", { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ idToken: idToken }), credentials: "same-origin" });
+        return r.ok;
+      } catch (e) { return false; }
+    },
     isAdmin: function (user) { return !!user && user.uid === window.CYBEROS_ADMIN_UID; },
     ready: function () {
       var self = this;

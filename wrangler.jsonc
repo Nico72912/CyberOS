@@ -1,9 +1,18 @@
 {
   "name": "cyberos",
+  "main": "cf/worker.js",
   "compatibility_date": "2026-11-01",
   "assets": {
     "directory": "./",
+    "binding": "ASSETS",
     "html_handling": "auto-trailing-slash",
-    "not_found_handling": "none"
+    "not_found_handling": "none",
+    // El Worker solo se ejecuta en páginas y rutas; las imágenes, scripts y datos pasan directos.
+    "run_worker_first": [
+      "/*",
+      "!/*.png", "!/*.jpg", "!/*.jpeg", "!/*.gif", "!/*.webp", "!/*.svg", "!/*.ico",
+      "!/*.js", "!/*.css", "!/*.wasm", "!/*.json", "!/*.mp3", "!/*.ogg", "!/*.wav", "!/*.mp4", "!/*.webm",
+      "!/*.woff", "!/*.woff2", "!/*.ttf", "!/*.data", "!/*.pck", "!/*.unityweb", "!/*.bin", "!/*.txt"
+    ]
   }
 }

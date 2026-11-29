@@ -35,6 +35,8 @@
   .gate .go { width:100%; background:var(--accent); color:#04101f; font-weight:700; padding:11px; }
   .err { color:var(--bad); font-size:.85rem; min-height:1.2em; }
   .hide { display:none; }
+  #app input { font:inherit; padding:7px 9px; border-radius:8px; border:1px solid var(--line); background:#0f1424; color:var(--text); }
+  .tag.exp { background:#3a1620; color:var(--bad); }
 </style>
 </head>
 <body>
@@ -46,6 +48,17 @@
     <input id="u" type="text" placeholder="Usuario" autocomplete="username">
     <input id="p" type="password" placeholder="Contraseña" autocomplete="current-password">
     <button class="go" type="submit">Entrar</button>
+  </form>
+</section>
+
+<section id="pin" class="gate hide">
+  <form id="pinForm">
+    <h1 id="pinTitle">PIN del panel</h1>
+    <p class="err" id="pinErr"></p>
+    <p id="pinHelp" style="color:var(--muted);font-size:.85rem;margin:0 0 8px"></p>
+    <input id="pin1" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off">
+    <input id="pin2" type="password" inputmode="numeric" placeholder="Repite el PIN" autocomplete="off" class="hide">
+    <button class="go" type="submit">Continuar</button>
   </form>
 </section>
 
@@ -61,7 +74,17 @@
       <div class="stat"><b id="sDay">0</b><span>Activos en 24 h</span></div>
     </div>
 
-    <h2>Solicitudes pendientes</h2>
+    <h2>Claves de acceso</h2>
+    <form id="tokForm" class="box" style="padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:end">
+      <label style="font-size:.8rem;color:var(--muted)">Días<br><input id="tDays" type="number" min="0" max="3650" value="30" style="width:90px"></label>
+      <label style="font-size:.8rem;color:var(--muted)">Cantidad<br><input id="tQty" type="number" min="1" max="20" value="1" style="width:90px"></label>
+      <label style="font-size:.8rem;color:var(--muted)">Nota (para quién)<br><input id="tNote" type="text" maxlength="40" style="width:200px"></label>
+      <button class="ok" type="submit">Generar clave</button>
+      <span style="font-size:.8rem;color:var(--muted)">0 días = acceso ilimitado. Los días cuentan desde que la persona canjea la clave.</span>
+    </form>
+    <div class="box" id="tokBox" style="margin-top:10px"></div>
+
+    <h2>Solicitudes pendientes (antiguas)</h2>
     <div class="box" id="pendBox"></div>
 
     <h2>Usuarios</h2>
@@ -90,8 +113,93 @@
   }
 
   function setStatus(id, status) { return S.db.collection("users").doc(id).update({ status: status }); }
+  var TS = function () { return firebase.firestore.Timestamp; };
 
-  function render(users) {
+  // Fecha de caducidad en ms; null = ilimitado.
+  function expOf(u) {
+    if (u.unlimited === true) return null;
+    if (u.expiresAt && u.expiresAt.toMillis) return u.expiresAt.toMillis();
+    if (u.trialDays > 0 && u.redeemedAt && u.redeemedAt.toMillis) return u.redeemedAt.toMillis() + u.trialDays * 864e5;
+    return null;
+  }
+  function expText(u) {
+    if (u.status !== "approved") return "—";
+    var e = expOf(u);
+    if (e === null) return "Ilimitado";
+    var left = Math.ceil((e - Date.now()) / 864e5);
+    return left <= 0 ? "<span class='tag exp'>Caducada</span>" : "Quedan " + left + " d";
+  }
+  function addDays(id, days) {
+    var u = users.find(function (x) { return x.id === id; }) || {};
+    var base = Math.max(Date.now(), expOf(u) || 0);
+    return S.db.collection("users").doc(id).update({ status: "approved", unlimited: false, expiresAt: TS().fromMillis(base + days * 864e5) });
+  }
+
+  // ---- Claves ----
+  var ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  function newCode() {
+    var b = new Uint8Array(12); crypto.getRandomValues(b);
+    var c = ""; for (var i = 0; i < 12; i++) c += ALPHA[b[i] % ALPHA.length];
+    return c;
+  }
+  function pretty(c) { return c.replace(/(.{4})(?=.)/g, "$1-"); }
+  function renderTokens(list) {
+    $("tokBox").innerHTML = list.length ? "<table><tr><th>Clave</th><th>Días</th><th>Nota</th><th>Estado</th><th></th></tr>" + list.map(function (t) {
+      var st = t.usedBy ? "<span class='tag approved'>Usada</span>" : "<span class='tag pending'>Libre</span>";
+      return "<tr><td style='font-family:monospace'>" + esc(pretty(t.id)) + "</td><td>" + (t.days > 0 ? esc(t.days) : "Ilimitado") + "</td><td>" + esc(t.note) + "</td><td>" + st + "</td>" +
+        "<td><button data-a='copy' data-id='" + t.id + "'>Copiar</button> <button class='bad' data-a='deltok' data-id='" + t.id + "'>Borrar</button></td></tr>";
+    }).join("") + "</table>" : "<div class='empty'>Aún no hay claves. Genera una arriba.</div>";
+  }
+  $("tokForm").addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    var days = Math.max(0, Math.min(3650, parseInt($("tDays").value, 10) || 0));
+    var qty = Math.max(1, Math.min(20, parseInt($("tQty").value, 10) || 1));
+    var note = $("tNote").value.trim().slice(0, 40), made = [];
+    for (var i = 0; i < qty; i++) {
+      var code = newCode();
+      await S.db.collection("tokens").doc(code).set({ days: days, note: note, usedBy: null, createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+      made.push(pretty(code));
+    }
+    try { await navigator.clipboard.writeText(made.join("\n")); } catch (e) {}
+    $("tNote").value = "";
+  });
+
+  // ---- PIN ----
+  async function hashPin(pin, saltHex) {
+    var salt = new Uint8Array(saltHex.match(/../g).map(function (h) { return parseInt(h, 16); }));
+    var key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pin), "PBKDF2", false, ["deriveBits"]);
+    var bits = await crypto.subtle.deriveBits({ name: "PBKDF2", salt: salt, iterations: 150000, hash: "SHA-256" }, key, 256);
+    return Array.from(new Uint8Array(bits)).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+  }
+  function pinGate() {
+    $("gate").classList.add("hide"); $("pin").classList.remove("hide");
+    var ref = S.db.collection("config").doc("panel"), tries = 0, cfg = null;
+    ref.get().then(function (d) {
+      cfg = d.exists ? d.data() : null;
+      $("pinTitle").textContent = cfg ? "Introduce tu PIN" : "Crea el PIN del panel";
+      $("pinHelp").textContent = cfg ? "" : "Elige un PIN de 4 a 8 cifras. Te lo pedirá cada vez que abras el panel.";
+      $("pin2").classList.toggle("hide", !!cfg); $("pin1").focus();
+    }).catch(function () { $("pinErr").textContent = "No se pudo leer la configuración (¿reglas publicadas?)."; });
+    $("pinForm").onsubmit = async function (ev) {
+      ev.preventDefault(); $("pinErr").textContent = "";
+      var p1 = $("pin1").value;
+      if (!/^\d{4,8}$/.test(p1)) return ($("pinErr").textContent = "El PIN son de 4 a 8 cifras.");
+      if (!cfg) {
+        if (p1 !== $("pin2").value) return ($("pinErr").textContent = "Los PIN no coinciden.");
+        var salt = Array.from(crypto.getRandomValues(new Uint8Array(16))).map(function (b) { return b.toString(16).padStart(2, "0"); }).join("");
+        await ref.set({ salt: salt, hash: await hashPin(p1, salt) });
+        return start();
+      }
+      if (await hashPin(p1, cfg.salt) === cfg.hash) return start();
+      tries++; $("pin1").value = "";
+      if (tries >= 5) { $("pinErr").textContent = "Demasiados intentos."; S.auth.signOut().then(function () { location.reload(); }); }
+      else $("pinErr").textContent = "PIN incorrecto (" + (5 - tries) + " intentos).";
+    };
+  }
+  var users = [];
+
+  function render(list) {
+    users = list;
     var pend = users.filter(function (u) { return u.status === "pending"; });
     var day = users.filter(function (u) { return u.lastSeen && u.lastSeen.toDate && Date.now() - u.lastSeen.toDate().getTime() < 864e5; });
     $("sPend").textContent = pend.length;
@@ -103,10 +211,10 @@
         "<td><button class='ok' data-a='approved' data-id='" + u.id + "'>Aprobar</button> <button class='bad' data-a='blocked' data-id='" + u.id + "'>Rechazar</button></td></tr>";
     }).join("") + "</table>" : "<div class='empty'>No hay solicitudes pendientes.</div>";
 
-    $("userBox").innerHTML = users.length ? "<table><tr><th>Usuario</th><th>Nombre</th><th>Estado</th><th>Última conexión</th><th></th></tr>" + users.map(function (u) {
-      var btns = u.status === "approved" ? "<button class='bad' data-a='blocked' data-id='" + u.id + "'>Bloquear</button>"
-        : "<button class='ok' data-a='approved' data-id='" + u.id + "'>Aprobar</button>";
-      return "<tr><td>" + esc(u.username) + "</td><td>" + esc(u.name) + "</td><td><span class='tag " + esc(u.status) + "'>" + esc(u.status) + "</span></td><td>" + when(u.lastSeen) + "</td><td>" + btns + " <button data-a='delete' data-id='" + u.id + "'>Borrar</button></td></tr>";
+    $("userBox").innerHTML = users.length ? "<table><tr><th>Usuario</th><th>Nombre</th><th>Estado</th><th>Acceso</th><th>Última conexión</th><th></th></tr>" + users.map(function (u) {
+      var btns = (u.status === "approved" ? "<button class='bad' data-a='blocked' data-id='" + u.id + "'>Bloquear</button> " : "") +
+        "<button class='ok' data-a='d30' data-id='" + u.id + "'>+30 días</button> <button data-a='unl' data-id='" + u.id + "'>Ilimitado</button>";
+      return "<tr><td>" + esc(u.username) + "</td><td>" + esc(u.name) + "</td><td><span class='tag " + esc(u.status) + "'>" + esc(u.status) + "</span></td><td>" + expText(u) + "</td><td>" + when(u.lastSeen) + "</td><td>" + btns + " <button data-a='delete' data-id='" + u.id + "'>Borrar</button></td></tr>";
     }).join("") + "</table>" : "<div class='empty'>Aún no hay usuarios.</div>";
   }
 
@@ -114,6 +222,10 @@
     var b = e.target.closest("button[data-a]");
     if (!b) return;
     var id = b.dataset.id, a = b.dataset.a;
+    if (a === "copy") { navigator.clipboard && navigator.clipboard.writeText(pretty(id)); b.textContent = "Copiada"; return; }
+    if (a === "deltok") { if (confirm("¿Borrar esta clave?")) S.db.collection("tokens").doc(id).delete(); return; }
+    if (a === "d30") return addDays(id, 30);
+    if (a === "unl") return S.db.collection("users").doc(id).update({ status: "approved", unlimited: true });
     if (a === "delete") {
       if (!confirm("¿Borrar este usuario del panel? Su cuenta de acceso seguirá existiendo en Firebase, pero no podrá entrar.")) return;
       S.db.collection("users").doc(id).delete();
@@ -121,7 +233,10 @@
   });
 
   function start() {
-    $("gate").classList.add("hide"); $("app").classList.remove("hide");
+    $("gate").classList.add("hide"); $("pin").classList.add("hide"); $("app").classList.remove("hide");
+    offs.push(S.db.collection("tokens").orderBy("createdAt", "desc").limit(100).onSnapshot(function (q) {
+      renderTokens(q.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }));
+    }));
     offs.push(S.db.collection("users").orderBy("createdAt", "desc").onSnapshot(function (q) {
       render(q.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }));
     }));
@@ -140,7 +255,8 @@
     try {
       var c = await S.auth.signInWithEmailAndPassword(CyberAuth.toEmail($("u").value), $("p").value);
       if (!CyberAuth.isAdmin(c.user)) { await S.auth.signOut(); $("gateErr").textContent = "Esta cuenta no es de administrador."; return; }
-      start();
+      await CyberAuth.serverSession(c.user);
+      pinGate();
     } catch (e) { $("gateErr").textContent = "Usuario o contraseña incorrectos."; }
   });
 
@@ -148,7 +264,7 @@
     if (!CyberAuth.configured()) { $("gateErr").textContent = "Falta configurar firebase-config.js"; return; }
     try {
       S = await CyberAuth.ready();
-      S.auth.onAuthStateChanged(function (u) { if (u && CyberAuth.isAdmin(u) && $("app").classList.contains("hide")) start(); });
+      S.auth.onAuthStateChanged(function (u) { if (u && CyberAuth.isAdmin(u) && $("app").classList.contains("hide") && $("pin").classList.contains("hide")) pinGate(); });
     } catch (e) { $("gateErr").textContent = "No se pudo conectar con Firebase."; }
   })();
 })();
