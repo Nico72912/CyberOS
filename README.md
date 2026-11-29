@@ -1,4 +1,4 @@
-# ⭐ CyberOS — The Web-Based Operating System
+#⭐ CyberOS — The Web-Based Operating System
 
 CyberOS is one of the **best unblocked games websites** and a full **OS inside your web browser**. It includes an AI-powered assistant, a real chat system, tons of games, and a fast proxy — all in one place.
 
