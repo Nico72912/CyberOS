@@ -2,10 +2,10 @@
 // Mientras apiKey empiece por "PEGA", el login está DESACTIVADO y la web queda abierta.
 // Pasos en SETUP-LOGIN.md.
 window.CYBEROS_FIREBASE = {
-  apiKey: "PEGA_AQUI_TU_API_KEY",
-  authDomain: "PEGA_AQUI.firebaseapp.com",
-  projectId: "PEGA_AQUI",
-  appId: "PEGA_AQUI"
+  apiKey: "AIzaSyCecYM-0SYH0Ck6cmqFsqR6Y2YFG1Bu6sA",
+  authDomain: "cyberos-9246c.firebaseapp.com",
+  projectId: "cyberos-9246c",
+  appId: "1:285455238878:web:148b046867ff9c7504a44f"
 };
 
 // UID de tu cuenta de administrador (Firebase Console > Authentication > Users).
