@@ -998,21 +998,6 @@ const appMetadata = {
     icon: "fa-microchip",
     preinstalled: false,
   },
-  "uv": {
-    name: "Ultraviolet",
-    icon: "fa-globe",
-    preinstalled: false,
-  },
-  "helios": {
-    name: "Helios",
-    icon: "fa-server",
-    preinstalled: false,
-  },
-  "vsc": {
-    name: "Visual Studio Code",
-    icon: "fa-code",
-    preinstalled: false,
-  },
   "ai-snake": {
     name: "AI Snake Learning",
     icon: "fa-brain",
@@ -4444,30 +4429,6 @@ alt="favicon">
                     </div>
                 </div>
 
-                <div class="settings-card">
-                    <div class="settings-card-header">
-                        <i class="fas fa-network-wired"></i>
-                        <span>Network Configuration</span>
-                    </div>
-                    <div class="settings-card-body">
-                        <div class="settings-item" style="flex-direction: column; align-items: flex-start;">
-                            <div class="settings-item-title" style="margin-bottom: 0.25rem;">Wisp Server URL</div>
-                            <p class="settings-description" style="margin-bottom: 0.5rem;">The WebSocket server used for proxying traffic.</p>
-                            <div style="display: flex; width: 100%; gap: 0.5rem;">
-                                <input type="text" 
-                                    class="searchEngineI" 
-                                    style="margin-left: 0; width: 100%;" 
-                                    id="wispUrlInput" 
-                                    value="${localStorage.getItem('nOS_wispUrl') || 'wss://wisp.rhw.one/'}"
-                                    placeholder="wss://..."
-                                    onchange="changeWispUrl(this.value)">
-                                <button class="settings-action-btn" onclick="resetWispUrl()" style="padding: 0 1rem; margin-left: 0.5rem;">
-                                    <i class="fas fa-undo"></i>
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
             </div>
             <div class="settings-tab-content" data-tab="system">
                 <h2><i class="fas fa-microchip"></i> System</h2>
@@ -5173,7 +5134,7 @@ alt="favicon">
     </div>
     <div class="carousel-content">
         <h2>3 Browser Options</h2>
-        <p>Choose your browsing experience! Nautilus Browser for quick access, Helios Browser for a premium experience, and UV for advanced unblocking. Each browser offers unique features tailored to your needs.</p>
+        <p>Choose your browsing experience! Nautilus Browser for quick access.</p>
     </div>
 </div>
 
@@ -5648,103 +5609,6 @@ print(f'Sum: {sum(numbers)}')
       noPadding: true,
       width: 820,
       height: 640,
-    },
-    uv: {
-      title: "Ultraviolet",
-      icon: "fas fa-globe",
-      content: (() => {
-        if (!checkFileProtocol("Ultraviolet")) {
-          return `
-            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 3rem; background: rgba(10, 14, 26, 0.8);">
-              <i class="fas fa-exclamation-triangle" style="font-size: 5rem; color: var(--error-red); margin-bottom: 2rem;"></i>
-              <h2 style="margin-bottom: 1rem; color: var(--text-primary);">Ultraviolet Unavailable</h2>
-              <p style="color: var(--text-secondary); text-align: center; max-width: 400px;">Ultraviolet doesn't work on file:// protocol. Please run NautilusOS from a web server to use this feature.</p>
-            </div>
-          `;
-        }
-        return `
-        <div class="browser-container" style="overflow: hidden;">
-                      <iframe src="/app/uv.html" frameborder="0" style="width: 100%; height: 100vh; border-radius: 0px; margin: 0;"></iframe>
-              </div>
-      `;
-      })(),
-      noPadding: true,
-      width: 900,
-      height: 600,
-    },
-    vsc: {
-      title: "Visual Studio Code",
-      icon: "fas fa-code",
-      content: (() => {
-        if (!checkFileProtocol("Visual Studio Code")) {
-          return `
-            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 3rem; background: rgba(10, 14, 26, 0.8);">
-              <i class="fas fa-exclamation-triangle" style="font-size: 5rem; color: var(--error-red); margin-bottom: 2rem;"></i>
-              <h2 style="margin-bottom: 1rem; color: var(--text-primary);">VS Code Unavailable</h2>
-              <p style="color: var(--text-secondary); text-align: center; max-width: 400px;">Visual Studio Code doesn't work on file:// protocol. Please run NautilusOS from a web server to use this feature.</p>
-            </div>
-          `;
-        }
-        return `
-        <style>
-        
-        .loader {
-            width: 40px;
-            height: 40px;
-            border-radius: 50%;
-            border: 3px solid rgb(255, 255, 255, 1);
-            border-top-color: transparent;
-            border-right-color: transparent;
-            animation: rot1 0.5s linear infinite;
-            z-index: -1;
-        }
-
-        @keyframes rot1 {
-            to {
-                transform: rotate(360deg);
-            }
-        }
-            
-        </style>
-
-        <div class="browser-container" style="overflow: hidden;">
-                  <div style="position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: -5;">
-                    <center>
-                    <div class="loader"></div><br>
-                    <h5 style="margin-bottom: 10px;">Launching VS Code with Ultraviolet...</h5>
-                    <p>Load times may vary</p>
-                    </center>
-                  </div>
-                  <iframe src="/uv/service/hvtrs8%2F-vqcmdg.fet%2F" frameborder="0" style="width: 100%; height: 100vh; border-radius: 0px; margin: 0;"></iframe>
-              </div>
-      `;
-      })(),
-      noPadding: true,
-      width: 900,
-      height: 600,
-    },
-    helios: {
-      title: "Helios Browser",
-      icon: "fas fa-globe",
-      content: (() => {
-        if (!checkFileProtocol("Helios Browser")) {
-          return `
-            <div style="display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; padding: 3rem; background: rgba(10, 14, 26, 0.8);">
-              <i class="fas fa-exclamation-triangle" style="font-size: 5rem; color: var(--error-red); margin-bottom: 2rem;"></i>
-              <h2 style="margin-bottom: 1rem; color: var(--text-primary);">Helios Unavailable</h2>
-              <p style="color: var(--text-secondary); text-align: center; max-width: 400px;">Helios Browser doesn't work on file:// protocol. Please run NautilusOS from a web server to use this feature.</p>
-            </div>
-          `;
-        }
-        return `
-        <div class="browser-container" style="overflow: hidden;">
-                      <iframe src="/app/helios.html" frameborder="0" style="width: 100%; height: 100vh; border-radius: 0px; margin: 0;"></iframe>
-              </div>
-      `;
-      })(),
-      noPadding: true,
-      width: 900,
-      height: 600,
     },
     appstore: {
       title: "App Store",
@@ -6352,7 +6216,7 @@ print(f'Sum: {sum(numbers)}')
     if (appName === "browser") {
       setTimeout(() => {
         showToast(
-          "Nautilus Browser not good enough? Check out Helios Browser and UV on the App Store!",
+          "Explore more apps on the App Store!",
           "fa-info-circle"
         );
       }, 500);
@@ -7778,36 +7642,6 @@ function switchAppStoreSection(section, element) {
         type: "app"
       },
       {
-        name: "Ultraviolet",
-        author: "$xor",
-        desc: "Open up a whole new browsing experience, powered by Ultraviolet.",
-        customPreviewHtml: `<div class="illustration-uv"> <div class="illustration-uv-header"> <div class="illustration-uv-logo"></div> </div> </div>`,
-        isInstalled: installedApps.includes("uv"),
-        installAction: "installApp('uv')",
-        uninstallAction: "uninstallApp('uv')",
-        type: "app"
-      },
-      {
-        name: "Helios",
-        author: "dinguschan",
-        desc: "The classic CORS proxy you know and love, fit in to one single file.",
-        customPreviewHtml: `<div class="illustration-helios"> <div class="illustration-helios-header"> <div class="illustration-helios-logo"></div> </div> </div>`,
-        isInstalled: installedApps.includes("helios"),
-        installAction: "installApp('helios')",
-        uninstallAction: "uninstallApp('helios')",
-        type: "app"
-      },
-      {
-        name: "Visual Studio Code",
-        author: "Microsoft",
-        desc: "The developer's choice for text editing, now on NautilusOS.",
-        customPreviewHtml: `<div class="illustration-vscode"> <div class="illustration-vscode-header"></div> <div class="illustration-vscode-content"> <div class="illustration-vscode-line"></div> <div class="illustration-vscode-line" style="width: 80%;"></div> <div class="illustration-vscode-line" style="width: 60%;"></div> </div> </div>`,
-        isInstalled: installedApps.includes("vsc"),
-        installAction: "installApp('vsc')",
-        uninstallAction: "uninstallApp('vsc')",
-        type: "app"
-      },
-      {
         name: "V86 Emulator",
         author: "lanefiedler-731",
         desc: "Run x86 operating systems and software within NautilusOS. Experience virtualized computing with full system emulation.",
@@ -8377,13 +8211,6 @@ function handleBrowserLandingInput(event) {
   }
 }
 
-async function transport() {
-  if (!await connection.getTransport()) {
-    connection.setTransport("/libcurl/index.mjs", [{ websocket: wispUrl }])
-  }
-}
-
-transport()
 
 function navigateBrowser(input) {
   if (!input.trim()) return;
@@ -10903,12 +10730,6 @@ function addDesktopIcon(appName) {
     iconConfig = { icon: "fa-th", label: "2048" };
   } else if (appName === "tictactoe") {
     iconConfig = { icon: "fa-circle", label: "Tic-Tac-Toe" };
-  } else if (appName === "uv") {
-    iconConfig = { icon: "fa-globe", label: "Ultraviolet" };
-  } else if (appName === "helios") {
-    iconConfig = { icon: "fa-globe", label: "Helios" };
-  } else if (appName === "vsc") {
-    iconConfig = { icon: "fa-code", label: "Visual Studio Code" };
   } else if (appName === "v86-emulator") {
     iconConfig = { icon: "fa-microchip", label: "V86 Emulator" };
   } else if (appName === "ai-snake") {
@@ -17383,26 +17204,6 @@ function executeTool_ChangeSetting(params) {
       };
     }
 
-    // Wisp URL setting
-    if (setting === 'wispUrl' || setting === 'wisp_url') {
-      localStorage.setItem('nOS_wispUrl', value);
-      return {
-        success: true,
-        message: `✅ Changed Wisp URL to: ${value}`,
-        details: `Proxy configuration updated.`
-      };
-    }
-
-    // Bare URL setting
-    if (setting === 'bareUrl' || setting === 'bare_url') {
-      localStorage.setItem('nOS_bareUrl', value);
-      return {
-        success: true,
-        message: `✅ Changed Bare URL to: ${value}`,
-        details: `Proxy configuration updated.`
-      };
-    }
-
     return {
       success: false,
       message: `❌ Unknown setting: ${setting}`,
@@ -17521,16 +17322,6 @@ function executeTool_GetAvailableOptions(params) {
           current: localStorage.getItem('nautilusOS_showWhatsNew') !== 'false',
           description: 'Show What\'s New on startup (true/false)',
           values: ['true', 'false']
-        }
-      },
-      urls: {
-        wispUrl: {
-          current: localStorage.getItem('nOS_wispUrl') || 'wss://wisp.rhw.one/',
-          description: 'Wisp proxy URL for browser'
-        },
-        bareUrl: {
-          current: localStorage.getItem('nOS_bareUrl') || 'https://useclassplay.vercel.app/fq/',
-          description: 'Bare proxy URL for browser'
         }
       },
       description: 'System settings that can be changed'
@@ -17799,19 +17590,6 @@ function selectSearchEngine(name, url) {
   showToast('Search engine set to ' + name, 'fa-check');
 }
 
-function changeWispUrl(url) {
-  localStorage.setItem('nOS_wispUrl', url);
-  showToast('Wisp URL updated', 'fa-check');
-}
-
-function resetWispUrl() {
-  const defaultUrl = 'wss://wisp.rhw.one/';
-  localStorage.setItem('nOS_wispUrl', defaultUrl);
-  const input = document.getElementById('wispUrlInput');
-  if (input) input.value = defaultUrl;
-  showToast('Wisp URL reset to default', 'fa-undo');
-}
-
 // ==================== WEB APP CREATOR FUNCTIONS ====================
 
 function getCustomWebApps() {
@@ -17940,15 +17718,7 @@ function launchCustomWebApp(appId) {
 }
 
 function openCustomWebAppWindow(app) {
-  // Use UV proxy for seamless embedding like the main browser
-  // Construct proxy URL
-  let proxyUrl = app.url;
-  if (window.__uv$config) {
-    proxyUrl = window.__uv$config.prefix + window.__uv$config.encodeUrl(app.url);
-  } else {
-    // Fallback if UV not ready (shouldn't happen usually)
-    console.warn("UV config not found, using direct URL");
-  }
+  const proxyUrl = app.url;
 
   const content = `
     <div style="width: 100%; height: 100%; display: flex; flex-direction: column; background: #fff;">

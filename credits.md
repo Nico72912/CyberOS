@@ -2,11 +2,8 @@
 
 [rhw](https://github.com/rhenryw) - created and maintains
 
-[x8r](https://github.com/x8rr) - scramjet implementation
 
-[Mercury Workshop](github.com/MercuryWorkshop/) - scramjet and WISP
 
-[deployWISP](https://github.com/rhenryw/deployWisp) - WISP backend for proxy
 
 [Eruda](https://github.com/liriliri/eruda) - devtools for proxy
 

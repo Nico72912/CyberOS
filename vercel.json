@@ -1,18 +1,18 @@
 {
-  "functions": {
-    "api/index.js": {
-      "includeFiles": "api/{script.js,fu.wasm}",
-      "maxDuration": 30
-    }
-  },
   "rewrites": [
-    { "source": "/:path((?!api$)[^/.]+)", "destination": "/:path.html" }
+    {
+      "source": "/:path((?!api$)[^/.]+)",
+      "destination": "/:path.html"
+    }
   ],
   "headers": [
     {
       "source": "/(.*)\\.wasm",
       "headers": [
-        { "key": "Content-Type", "value": "application/wasm" }
+        {
+          "key": "Content-Type",
+          "value": "application/wasm"
+        }
       ]
     }
   ]
