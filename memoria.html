@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Memoria · CyberOS</title>
+<link rel="icon" href="cyberos-mark.svg" type="image/svg+xml">
+<style>
+  :root { --bg:#070a1f; --card:#141a40; --line:rgba(255,255,255,.12); --text:#eef0ff; --muted:#a9b0d6; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body { margin:0; min-height:100vh; display:grid; place-items:center; padding:16px; color:var(--text); background:var(--bg) radial-gradient(900px 600px at 10% 0%, rgba(59,47,224,.35), transparent 65%), radial-gradient(700px 500px at 100% 100%, rgba(192,38,211,.25), transparent 65%); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { width:100%; max-width:440px; }
+  header { display:flex; justify-content:space-between; align-items:end; margin-bottom:14px; }
+  h1 { margin:0; font-size:1.6rem; } .stats { color:var(--muted); font-size:.92rem; text-align:right; }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; }
+  .c { aspect-ratio:1; perspective:600px; border:0; background:none; padding:0; cursor:pointer; }
+  .in { position:relative; width:100%; height:100%; transition:transform .35s; transform-style:preserve-3d; }
+  .c.on .in { transform:rotateY(180deg); }
+  .f, .b { position:absolute; inset:0; border-radius:14px; display:grid; place-items:center; backface-visibility:hidden; border:1px solid var(--line); }
+  .b { background:linear-gradient(135deg,#3b2fe0,#c026d3); }
+  .b::after { content:""; width:34%; height:34%; border-radius:30%; border:3px solid rgba(255,255,255,.75); }
+  .f { background:var(--card); transform:rotateY(180deg); font-size:clamp(1.8rem,9vw,2.6rem); }
+  .c.ok .f { background:#12365a; border-color:#46e3a2; }
+  .btn { margin-top:16px; width:100%; padding:13px; border:0; border-radius:12px; font:inherit; font-weight:700; color:#fff; cursor:pointer; background:linear-gradient(120deg,#3b2fe0,#c026d3); }
+  .win { margin-top:14px; text-align:center; color:#a6f0d0; min-height:1.4em; font-weight:600; }
+  a { color:#a99fff; text-decoration:none; font-size:.9rem; }
+  @media (prefers-reduced-motion:reduce) { .in { transition:none; } }
+</style>
+</head>
+<body>
+<main>
+  <header><div><a href="juegos.html">← Juegos</a><h1>Memoria</h1></div><div class="stats"><div id="mv">Movimientos: 0</div><div id="best">Récord: –</div></div></header>
+  <div class="grid" id="grid"></div>
+  <div class="win" id="win"></div>
+  <button class="btn" id="again" type="button">Barajar de nuevo</button>
+</main>
+<script>
+(function () {
+  var EMOJIS = ["🚀","🎮","🐙","🍕","⚡","🌵","🎧","🦊"];
+  var grid = document.getElementById("grid"), mv = document.getElementById("mv"), best = document.getElementById("best"), win = document.getElementById("win");
+  var first = null, lock = false, moves = 0, found = 0;
+  function getBest() { try { return Number(localStorage.getItem("cy_memoria_best")) || 0; } catch (e) { return 0; } }
+  function showBest() { var b = getBest(); best.textContent = "Récord: " + (b ? b + " mov." : "–"); }
+  function shuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+  function start() {
+    first = null; lock = false; moves = 0; found = 0; mv.textContent = "Movimientos: 0"; win.textContent = ""; grid.innerHTML = "";
+    shuffle(EMOJIS.concat(EMOJIS)).forEach(function (e) {
+      var b = document.createElement("button"); b.className = "c"; b.type = "button"; b.dataset.e = e; b.setAttribute("aria-label", "Carta");
+      b.innerHTML = '<div class="in"><div class="b"></div><div class="f">' + e + '</div></div>';
+      b.addEventListener("click", function () { flip(b); }); grid.appendChild(b);
+    });
+    showBest();
+  }
+  function flip(c) {
+    if (lock || c.classList.contains("on")) return;
+    c.classList.add("on");
+    if (!first) { first = c; return; }
+    moves++; mv.textContent = "Movimientos: " + moves;
+    if (first.dataset.e === c.dataset.e) {
+      first.classList.add("ok"); c.classList.add("ok"); first = null; found++;
+      if (found === EMOJIS.length) {
+        var b = getBest(); win.textContent = "¡Lo lograste en " + moves + " movimientos!" + (!b || moves < b ? " Nuevo récord." : "");
+        if (!b || moves < b) { try { localStorage.setItem("cy_memoria_best", moves); } catch (e) {} showBest(); }
+      }
+    } else {
+      lock = true; var a = first; first = null;
+      setTimeout(function () { a.classList.remove("on"); c.classList.remove("on"); lock = false; }, 800);
+    }
+  }
+  document.getElementById("again").onclick = start; start();
+})();
+</script>
+</body>
+</html>

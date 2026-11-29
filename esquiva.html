@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Esquiva · CyberOS</title>
+<link rel="icon" href="cyberos-mark.svg" type="image/svg+xml">
+<style>
+  * { box-sizing:border-box; }
+  html, body { margin:0; height:100%; background:#070a1f; color:#eef0ff; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; overflow:hidden; touch-action:none; }
+  body { display:grid; place-items:center; }
+  #wrap { position:relative; width:min(94vw, 62vh*0.75, 420px); aspect-ratio:3/4; }
+  canvas { width:100%; height:100%; display:block; border-radius:18px; border:1px solid rgba(255,255,255,.14); box-shadow:0 24px 70px rgba(0,0,0,.55); background:linear-gradient(#0d1235,#070a1f); }
+  .top { position:absolute; left:12px; right:12px; top:10px; display:flex; justify-content:space-between; font-weight:700; text-shadow:0 2px 10px #000; pointer-events:none; }
+  .msg { position:absolute; inset:0; display:grid; place-items:center; text-align:center; padding:20px; border-radius:18px; background:rgba(7,10,31,.72); }
+  .msg h1 { margin:0 0 6px; } .msg p { margin:4px 0; color:#a9b0d6; }
+  a { position:absolute; left:0; top:-26px; color:#a99fff; text-decoration:none; font-size:.9rem; }
+</style>
+</head>
+<body>
+<div id="wrap">
+  <a href="juegos.html">← Juegos</a>
+  <canvas id="c" width="420" height="560"></canvas>
+  <div class="top"><span id="sc">0</span><span id="hi">Récord 0</span></div>
+  <div class="msg" id="msg"><div><h1>Esquiva</h1><p>Mueve el dedo, el ratón o las flechas.</p><p>No te toques con los bloques.</p><p><b>Toca o pulsa espacio para empezar</b></p></div></div>
+</div>
+<script>
+(function () {
+  var cv = document.getElementById("c"), ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
+  var sc = document.getElementById("sc"), hi = document.getElementById("hi"), msg = document.getElementById("msg");
+  var hiScore = 0; try { hiScore = Number(localStorage.getItem("cy_esquiva_hi")) || 0; } catch (e) {}
+  hi.textContent = "Récord " + hiScore;
+  var p, blocks, t, score, running = false, keys = {}, last = 0, spawn = 0;
+  function reset() { p = { x: W / 2, y: H - 46, r: 16 }; blocks = []; t = 0; score = 0; spawn = 0; }
+  reset();
+  function toX(clientX) { var r = cv.getBoundingClientRect(); return (clientX - r.left) / r.width * W; }
+  function start() { if (running) return; reset(); running = true; msg.style.display = "none"; last = performance.now(); requestAnimationFrame(loop); }
+  function end() {
+    running = false; var best = score > hiScore;
+    if (best) { hiScore = score; try { localStorage.setItem("cy_esquiva_hi", hiScore); } catch (e) {} hi.textContent = "Récord " + hiScore; }
+    msg.innerHTML = "<div><h1>Fin del juego</h1><p>Puntos: " + score + (best ? " · ¡nuevo récord!" : "") + "</p><p><b>Toca o pulsa espacio para jugar otra vez</b></p></div>"; msg.style.display = "grid";
+  }
+  function loop(now) {
+    if (!running) return;
+    var dt = Math.min(0.033, (now - last) / 1000); last = now; t += dt; score = Math.floor(t * 10); sc.textContent = score;
+    var sp = 3.2 * (keys.ArrowLeft || keys.a ? -1 : keys.ArrowRight || keys.d ? 1 : 0) * 60 * dt; p.x = Math.max(p.r, Math.min(W - p.r, p.x + sp * 1.6));
+    spawn -= dt; if (spawn <= 0) { var w = 26 + Math.random() * 46; blocks.push({ x: Math.random() * (W - w), y: -30, w: w, h: 22 + Math.random() * 18, v: 150 + t * 7 + Math.random() * 80 }); spawn = Math.max(.22, .75 - t * .008); }
+    ctx.clearRect(0, 0, W, H);
+    blocks.forEach(function (b) { b.y += b.v * dt; });
+    blocks = blocks.filter(function (b) { return b.y < H + 40; });
+    blocks.forEach(function (b) {
+      var g = ctx.createLinearGradient(b.x, b.y, b.x + b.w, b.y + b.h); g.addColorStop(0, "#3b2fe0"); g.addColorStop(1, "#c026d3");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(b.x, b.y, b.w, b.h, 7); ctx.fill();
+      var cx = Math.max(b.x, Math.min(p.x, b.x + b.w)), cy = Math.max(b.y, Math.min(p.y, b.y + b.h));
+      if ((p.x - cx) * (p.x - cx) + (p.y - cy) * (p.y - cy) < (p.r - 3) * (p.r - 3)) end();
+    });
+    ctx.fillStyle = "#fff"; ctx.shadowColor = "#7a6dff"; ctx.shadowBlur = 18; ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill(); ctx.shadowBlur = 0;
+    if (running) requestAnimationFrame(loop);
+  }
+  function move(x) { if (running) p.x = Math.max(p.r, Math.min(W - p.r, toX(x))); }
+  cv.addEventListener("pointermove", function (e) { move(e.clientX); });
+  cv.addEventListener("pointerdown", function (e) { if (!running) start(); else move(e.clientX); });
+  msg.addEventListener("pointerdown", start);
+  window.addEventListener("keydown", function (e) { keys[e.key] = true; if (e.key === " " || e.key === "Enter") { e.preventDefault(); start(); } if (e.key.indexOf("Arrow") === 0) e.preventDefault(); });
+  window.addEventListener("keyup", function (e) { keys[e.key] = false; });
+  if (!ctx.roundRect) ctx.roundRect = function (x, y, w, h) { this.rect(x, y, w, h); };
+})();
+</script>
+</body>
+</html>
