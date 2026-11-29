@@ -1,0 +1,10 @@
+wrangler.jsonc
+.assetsignore
+.git
+.github
+node_modules
+.wrangler
+*.md
+firestore.rules
+vercel.json
+package.json
