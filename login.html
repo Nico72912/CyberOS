@@ -3,81 +3,156 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0b0f1a">
-<title>CyberOS · Acceso</title>
+<meta name="theme-color" content="#070a1f">
+<title>CyberOS · Entrar</title>
+<link rel="icon" href="cyberos-mark.svg" type="image/svg+xml">
 <link rel="shortcut icon" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
 <style>
-  :root { --bg:#0b0f1a; --card:#141a2b; --line:#26304a; --text:#e8ecf6; --muted:#8c97b2; --accent:#4da3ff; --ok:#3ddc97; --bad:#ff6b6b; }
-  * { box-sizing: border-box; }
-  body { margin:0; min-height:100vh; display:grid; place-items:center; background:radial-gradient(1200px 600px at 50% -10%, #17223d, var(--bg)); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding:16px; }
-  .card { width:100%; max-width:380px; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:28px 24px; box-shadow:0 20px 60px rgba(0,0,0,.45); }
-  h1 { margin:0 0 4px; font-size:1.5rem; letter-spacing:.3px; }
-  .sub { margin:0 0 20px; color:var(--muted); font-size:.92rem; }
-  .tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; background:#0f1424; padding:4px; border-radius:10px; margin-bottom:18px; }
-  .tabs button { background:none; border:0; color:var(--muted); padding:9px; border-radius:8px; font:inherit; cursor:pointer; }
-  .tabs button.on { background:var(--accent); color:#04101f; font-weight:600; }
-  label { display:block; font-size:.82rem; color:var(--muted); margin:12px 0 5px; }
-  input[type=text], input[type=password] { width:100%; padding:11px 12px; border-radius:10px; border:1px solid var(--line); background:#0f1424; color:var(--text); font:inherit; }
-  input:focus { outline:2px solid var(--accent); border-color:transparent; }
+  :root {
+    --bg:#070a1f; --surface:#0d1230; --field:#141a40; --line:rgba(255,255,255,.09);
+    --text:#eef0ff; --muted:#9aa3c7; --indigo:#3b2fe0; --magenta:#c026d3;
+    --ok:#46e3a2; --bad:#ff7a8a;
+    --display:"Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+  * { box-sizing:border-box; }
+  html { color-scheme:dark; }
+  body {
+    margin:0; min-height:100vh; color:var(--text); background:var(--bg);
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.5;
+    background-image:
+      radial-gradient(900px 600px at 8% 0%, rgba(59,47,224,.38), transparent 65%),
+      radial-gradient(700px 520px at 100% 100%, rgba(192,38,211,.26), transparent 65%);
+    background-attachment:fixed;
+  }
+  .wrap { min-height:100vh; max-width:1120px; margin:0 auto; padding:28px 24px;
+    display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr); gap:56px; align-items:center; }
+  .brand { display:flex; align-items:center; gap:12px; grid-column:1 / -1; align-self:start; }
+  .brand img { width:40px; height:40px; border-radius:11px; }
+  .brand b { font:800 1.25rem var(--display); letter-spacing:.2px; }
+
+  /* Lado izquierdo: reloj de pantalla de bloqueo + qué es CyberOS */
+  .hero h1 { margin:0; font:800 clamp(4.2rem, 11vw, 8.2rem)/.9 var(--display); letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+  .hero .date { margin:10px 0 0; color:var(--muted); font-size:1.05rem; }
+  .about { margin:40px 0 0; max-width:34rem; }
+  .about h2 { margin:0 0 14px; font:600 1.55rem/1.25 var(--display); }
+  .about ul { margin:0; padding:0; list-style:none; display:grid; gap:12px; color:var(--muted); }
+  .about li { padding-left:18px; position:relative; }
+  .about li::before { content:""; position:absolute; left:0; top:.62em; width:7px; height:7px; border-radius:2px; background:linear-gradient(135deg,var(--indigo),var(--magenta)); }
+  .about li b { color:var(--text); font-weight:600; }
+
+  /* Tarjeta de acceso */
+  .card { background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:28px 26px 22px; box-shadow:0 30px 80px rgba(0,0,0,.5); }
+  .card h2 { margin:0 0 2px; font:700 1.45rem var(--display); }
+  .sub { margin:0 0 18px; color:var(--muted); font-size:.92rem; }
+  .tabs { display:grid; grid-template-columns:1fr 1fr; gap:4px; background:var(--field); padding:4px; border-radius:12px; margin-bottom:6px; }
+  .tabs button { background:none; border:0; color:var(--muted); padding:10px; border-radius:9px; font:inherit; font-weight:600; cursor:pointer; transition:background .15s,color .15s; }
+  .tabs button.on { background:#fff; color:#0a0d27; }
+  label { display:block; font-size:.84rem; color:var(--muted); margin:14px 0 6px; }
+  input[type=text], input[type=password] { width:100%; padding:12px 13px; border-radius:11px; border:1px solid var(--line); background:var(--field); color:var(--text); font:inherit; transition:border-color .15s, box-shadow .15s; }
+  input::placeholder { color:#5c6491; }
+  input:focus { outline:none; border-color:#7a6dff; box-shadow:0 0 0 3px rgba(122,109,255,.28); }
   .pw { position:relative; }
-  .pw button { position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:0; color:var(--accent); cursor:pointer; font-size:.8rem; padding:6px 8px; }
-  .consent { display:flex; gap:10px; align-items:flex-start; margin-top:14px; font-size:.8rem; color:var(--muted); line-height:1.4; }
-  .consent input { margin-top:3px; }
-  .go { width:100%; margin-top:18px; padding:12px; border:0; border-radius:10px; background:var(--accent); color:#04101f; font:inherit; font-weight:700; cursor:pointer; }
-  .go:disabled { opacity:.5; cursor:wait; }
-  .msg { margin-top:14px; padding:10px 12px; border-radius:10px; font-size:.88rem; display:none; line-height:1.4; }
+  .pw button { position:absolute; right:6px; top:50%; transform:translateY(-50%); background:none; border:0; color:#a99fff; cursor:pointer; font:inherit; font-size:.82rem; padding:6px 9px; border-radius:8px; }
+  .consent { display:flex; gap:10px; align-items:flex-start; margin-top:16px; font-size:.8rem; color:var(--muted); line-height:1.45; }
+  .consent input { margin-top:3px; accent-color:#7a6dff; }
+  .go { width:100%; margin-top:20px; padding:13px; border:0; border-radius:12px; color:#fff; font:inherit; font-weight:700; font-size:1rem; cursor:pointer;
+    background:linear-gradient(120deg,var(--indigo),var(--magenta)); box-shadow:0 10px 30px rgba(120,60,255,.35); transition:transform .12s, filter .15s; }
+  .go:hover { filter:brightness(1.08); } .go:active { transform:translateY(1px); }
+  .go:disabled { opacity:.55; cursor:wait; }
+  .msg { margin-top:14px; padding:11px 13px; border-radius:11px; font-size:.88rem; display:none; }
   .msg.show { display:block; }
-  .msg.bad { background:#3a1620; color:#ffb4b4; }
-  .msg.ok { background:#10301f; color:#a6f0c8; }
-  .msg.wait { background:#1b2440; color:#b8c7ee; }
+  .msg.bad { background:rgba(255,122,138,.12); color:#ffc0c8; border:1px solid rgba(255,122,138,.3); }
+  .msg.ok { background:rgba(70,227,162,.1); color:#a6f0d0; border:1px solid rgba(70,227,162,.3); }
+  .msg.wait { background:rgba(122,109,255,.12); color:#c9c3ff; border:1px solid rgba(122,109,255,.3); }
   .hide { display:none; }
-  .guest { display:block; margin-top:14px; text-align:center; color:var(--accent); font-size:.9rem; text-decoration:none; }
-  .guest:hover { text-decoration:underline; }
-  .foot { margin-top:18px; font-size:.75rem; color:var(--muted); text-align:center; }
+  .guest { display:block; margin-top:16px; padding:11px; text-align:center; border:1px solid var(--line); border-radius:12px; color:var(--text); text-decoration:none; font-weight:600; font-size:.93rem; transition:background .15s, border-color .15s; }
+  .guest:hover { background:rgba(255,255,255,.05); border-color:rgba(255,255,255,.2); }
+  .guest small { display:block; color:var(--muted); font-weight:400; font-size:.78rem; }
+  .foot { margin:16px 0 0; font-size:.76rem; color:#6e77a4; text-align:center; }
+  :focus-visible { outline:2px solid #a99fff; outline-offset:2px; }
+
+  @media (max-width:860px) {
+    .wrap { grid-template-columns:1fr; gap:30px; padding:20px 16px 32px; }
+    .hero h1 { font-size:clamp(3.6rem, 22vw, 5.4rem); }
+    .about { margin-top:26px; }
+    .card { padding:24px 20px 20px; }
+  }
 </style>
 </head>
 <body>
-<main class="card">
-  <h1>CyberOS</h1>
-  <p class="sub">Inicia sesión o crea tu cuenta con una clave.</p>
+<div class="wrap">
+  <div class="brand"><img src="cyberos-mark.svg" alt=""><b>CyberOS</b></div>
 
-  <div class="tabs">
-    <button id="tabIn" class="on" type="button">Entrar</button>
-    <button id="tabReq" type="button">Crear cuenta</button>
-  </div>
+  <section class="hero" aria-label="Qué es CyberOS">
+    <h1 id="clock">--:--</h1>
+    <p class="date" id="date"></p>
+    <div class="about">
+      <h2>Un escritorio completo dentro del navegador.</h2>
+      <ul>
+        <li><b>Ventanas y aplicaciones</b> como en un sistema operativo: ábrelas, muévelas y personaliza el fondo y los ajustes.</li>
+        <li><b>Juegos y herramientas</b> para el rato libre, sin instalar nada.</li>
+        <li><b>Acceso con cuenta.</b> Entra con tu usuario y contraseña, o crea la tuya con una clave que te da el administrador.</li>
+      </ul>
+    </div>
+  </section>
 
-  <form id="form" autocomplete="on">
-    <div id="nameRow" class="hide">
-      <label for="name">Tu nombre</label>
-      <input id="name" type="text" maxlength="40" autocomplete="name">
-      <label for="token">Clave de acceso</label>
-      <input id="token" type="text" maxlength="20" autocomplete="off" placeholder="XXXX-XXXX-XXXX" style="text-transform:uppercase">
+  <main class="card">
+    <h2>Entra en CyberOS</h2>
+    <p class="sub">Usa tu usuario, sin correo.</p>
+
+    <div class="tabs" role="tablist">
+      <button id="tabIn" class="on" type="button" role="tab">Entrar</button>
+      <button id="tabReq" type="button" role="tab">Crear cuenta</button>
     </div>
 
-    <label for="user">Usuario</label>
-    <input id="user" type="text" maxlength="20" autocomplete="username" placeholder="letras, números y _ (3-20)">
+    <form id="form" autocomplete="on">
+      <div id="nameRow" class="hide">
+        <label for="name">Tu nombre</label>
+        <input id="name" type="text" maxlength="40" autocomplete="name">
+        <label for="token">Clave de acceso</label>
+        <input id="token" type="text" maxlength="20" autocomplete="off" placeholder="XXXX-XXXX-XXXX" style="text-transform:uppercase">
+      </div>
 
-    <label for="pass">Contraseña</label>
-    <div class="pw">
-      <input id="pass" type="password" minlength="6" autocomplete="current-password">
-      <button id="eye" type="button">Mostrar</button>
-    </div>
+      <label for="user">Usuario</label>
+      <input id="user" type="text" maxlength="20" autocomplete="username" placeholder="letras, números y _ (3-20)">
 
-    <label id="consentRow" class="consent hide">
-      <input id="consent" type="checkbox">
-      <span>Entiendo que el administrador puede ver mi usuario, mi nombre y qué páginas visito. Si soy menor de 14 años, tengo permiso de mi madre, padre o tutor.</span>
-    </label>
+      <label for="pass">Contraseña</label>
+      <div class="pw">
+        <input id="pass" type="password" minlength="6" autocomplete="current-password">
+        <button id="eye" type="button">Mostrar</button>
+      </div>
 
-    <button id="submit" class="go" type="submit">Entrar →</button>
-    <div id="msg" class="msg" role="status"></div>
-  </form>
+      <label id="consentRow" class="consent hide">
+        <input id="consent" type="checkbox">
+        <span>Entiendo que el administrador puede ver mi usuario, mi nombre y qué páginas visito. Si soy menor de 14 años, tengo permiso de mi madre, padre o tutor.</span>
+      </label>
 
-  <a class="guest" href="guest.html">Jugar como invitado (sin cuenta)</a>
-  <p class="foot">Sin clave no se puede crear cuenta. Pídesela al administrador.</p>
-</main>
+      <button id="submit" class="go" type="submit">Entrar</button>
+      <div id="msg" class="msg" role="status"></div>
+    </form>
+
+    <a class="guest" href="guest.html">Probar como invitado<small>5 juegos, sin cuenta</small></a>
+    <p class="foot">Para crear una cuenta necesitas una clave. Pídesela al administrador.</p>
+  </main>
+</div>
 
 <script src="firebase-config.js"></script>
 <script src="cyberos-auth.js"></script>
+<script>
+  // Reloj de la pantalla de bloqueo.
+  (function () {
+    var c = document.getElementById("clock"), d = document.getElementById("date");
+    function tick() {
+      var n = new Date();
+      c.textContent = n.toLocaleTimeString("es-ES", { hour: "2-digit", minute: "2-digit" });
+      var t = n.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+      d.textContent = t.charAt(0).toUpperCase() + t.slice(1);
+    }
+    tick(); setInterval(tick, 10000);
+  })();
+</script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -95,7 +170,7 @@
     $("tabReq").classList.toggle("on", mode === "req");
     $("nameRow").classList.toggle("hide", mode === "in");
     $("consentRow").classList.toggle("hide", mode === "in");
-    $("submit").textContent = mode === "in" ? "Entrar →" : "Crear cuenta";
+    $("submit").textContent = mode === "in" ? "Entrar" : "Crear cuenta";
     $("pass").autocomplete = mode === "in" ? "current-password" : "new-password";
     say("");
   }
@@ -126,12 +201,13 @@
 
   // Entra si la cuenta está vigente; si no, cierra la sesión y avisa.
   async function afterLogin(s, user) {
-    if (CyberAuth.isAdmin(user)) { await CyberAuth.serverSession(user); return location.replace("panel.html"); }
+    if (CyberAuth.isAdmin(user)) { CyberAuth.showLoader("Entrando al panel…"); await CyberAuth.serverSession(user); return location.replace("panel.html"); }
     var d = await s.db.collection("users").doc(user.uid).get();
     var data = d.exists ? d.data() : null;
     if (!data) { await s.auth.signOut(); return say("Esta cuenta no tiene acceso. Se crea con una clave de acceso.", "bad"); }
     if (data.status === "blocked") { await s.auth.signOut(); return say("Tu acceso fue bloqueado.", "bad"); }
     if (!CyberAuth.isActive(data)) { await s.auth.signOut(); return say("Tu acceso ha caducado. Pide una clave nueva al administrador.", "bad"); }
+    CyberAuth.showLoader("Entrando…");
     await CyberAuth.serverSession(user);
     location.replace("class.html");
   }
@@ -181,6 +257,7 @@
       var tm = errToken(e && e.message);
       say(e && e.message === "not-configured" ? "El acceso todavía no está configurado." : (tm || (e && e.code === "permission-denied" ? "Clave no válida o ya usada." : errText(e))), "bad");
     } finally {
+      CyberAuth.hideLoader();
       $("submit").disabled = false;
     }
   });

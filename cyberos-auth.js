@@ -14,6 +14,17 @@
     });
   }
 
+  // Pantalla de carga con la identidad de CyberOS (misma que el arranque del sistema).
+  var CSS = "#cyb-loader{position:fixed;inset:0;z-index:2147483646;background:#070a1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:26px;transition:opacity .4s ease;font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}" +
+    "#cyb-loader.off{opacity:0;pointer-events:none}" +
+    "#cyb-loader img{width:88px;height:88px;border-radius:22px;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 18px 60px rgba(120,60,255,.45)}" +
+    "#cyb-loader .bar{width:200px;height:3px;border-radius:3px;background:rgba(255,255,255,.1);overflow:hidden}" +
+    "#cyb-loader .bar i{display:block;height:100%;width:40%;border-radius:3px;background:linear-gradient(90deg,#3b2fe0,#c026d3);animation:cybslide 1.1s ease-in-out infinite}" +
+    "#cyb-loader p{margin:0;color:#9aa3c7;font-size:.9rem;letter-spacing:.2px}" +
+    "@keyframes cybslide{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}" +
+    "@media (prefers-reduced-motion:reduce){#cyb-loader .bar i{animation:none;width:100%;opacity:.6}#cyb-loader{transition:none}}";
+  function loaderEl() { return document.getElementById("cyb-loader"); }
+
   window.CyberAuth = {
     configured: function () {
       var c = window.CYBEROS_FIREBASE;
@@ -23,6 +34,22 @@
     // Firebase Auth pide un correo; el usuario solo escribe un nombre de usuario.
     toEmail: function (u) { return String(u).trim().toLowerCase() + "@cyberos-login.com"; },
     // Normaliza una clave: mayúsculas, sin guiones ni espacios.
+    showLoader: function (text) {
+      var el = loaderEl();
+      if (!el) {
+        if (!document.getElementById("cyb-loader-css")) {
+          var st = document.createElement("style"); st.id = "cyb-loader-css"; st.textContent = CSS; (document.head || document.documentElement).appendChild(st);
+        }
+        el = document.createElement("div"); el.id = "cyb-loader"; el.setAttribute("role", "status");
+        el.innerHTML = '<img src="cyberos-mark.svg" alt=""><div class="bar"><i></i></div><p></p>';
+        (document.body || document.documentElement).appendChild(el);
+      }
+      el.classList.remove("off"); el.querySelector("p").textContent = text || "Cargando…";
+    },
+    hideLoader: function () {
+      var el = loaderEl(); if (!el) return;
+      el.classList.add("off"); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 450);
+    },
     normToken: function (t) { return String(t || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); },
     // ¿La cuenta sigue vigente? data = ficha users/{uid}.
     // Reglas: bloqueada -> no; "unlimited" o clave con 0 días -> sí;

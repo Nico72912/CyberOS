@@ -5,8 +5,13 @@
 (function () {
   if (!window.CyberAuth || !CyberAuth.configured()) return;
 
-  var root = document.documentElement;
-  root.style.visibility = "hidden";
+  CyberAuth.showLoader("Comprobando acceso…");
+
+  // Recuerda si el escritorio (iframe) ya terminó de cargar, aunque lo haga antes de la comprobación.
+  var frameLoaded = false, onFrame = null;
+  document.addEventListener("load", function (e) {
+    if (e.target && e.target.tagName === "IFRAME") { frameLoaded = true; if (onFrame) onFrame(); }
+  }, true);
 
   // Botón flotante que solo ve el administrador y lleva al panel.
   function addAdminButton() {
@@ -33,7 +38,10 @@
         var snap = await s.db.collection("users").doc(user.uid).get();
         if (!snap.exists || !CyberAuth.isActive(snap.data())) return toLogin();
       }
-      root.style.visibility = "";
+      // Se mantiene la pantalla de carga hasta que el escritorio (iframe) termina de cargar.
+      var done = function () { CyberAuth.hideLoader(); };
+      if (frameLoaded || !document.querySelector("iframe")) done();
+      else { CyberAuth.showLoader("Abriendo CyberOS…"); onFrame = done; setTimeout(done, 6000); }
       if (CyberAuth.isAdmin(user)) addAdminButton();
       CyberAuth.logVisit(s.auth, s.db, user);
     } catch (e) {
