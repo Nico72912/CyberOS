@@ -35,6 +35,7 @@
   .gate .go { width:100%; background:var(--accent); color:#04101f; font-weight:700; padding:11px; }
   .err { color:var(--bad); font-size:.85rem; min-height:1.2em; }
   .hide { display:none; }
+  .webbtn { display:inline-block; background:var(--accent); color:#04101f; font-weight:700; text-decoration:none; padding:7px 12px; border-radius:8px; margin-right:6px; }
   #app input { font:inherit; padding:7px 9px; border-radius:8px; border:1px solid var(--line); background:#0f1424; color:var(--text); }
   .tag.exp { background:#3a1620; color:var(--bad); }
 </style>
@@ -65,7 +66,7 @@
 <div id="app" class="hide">
   <header>
     <h1>CyberOS · Administrador</h1>
-    <span><a href="class.html" style="color:var(--accent);margin-right:12px">Ver la web</a><button id="out" type="button">Salir</button></span>
+    <span><a href="class.html" class="webbtn">Ir a la web →</a> <button id="out" type="button">Salir</button></span>
   </header>
   <main>
     <div class="stats">
@@ -91,6 +92,8 @@
     <div class="box" id="userBox"></div>
 
     <h2>Actividad reciente</h2>
+    <div style="margin-bottom:8px"><label style="font-size:.85rem;color:var(--muted)">Ver a: <select id="actUser" style="font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#0f1424;color:var(--text)"><option value="">Todos</option></select></label>
+      <label style="font-size:.85rem;color:var(--muted);margin-left:10px"><input type="checkbox" id="actWarn"> Solo intentos de entrar al panel</label></div>
     <div class="box" id="actBox"></div>
   </main>
 </div>
@@ -196,7 +199,18 @@
       else $("pinErr").textContent = "PIN incorrecto (" + (5 - tries) + " intentos).";
     };
   }
-  var users = [];
+  var users = [], acts = [];
+  function isWarn(a) { return String(a.page || "").indexOf("INTENTO") >= 0; }
+  function renderActs() {
+    var who = $("actUser").value, warn = $("actWarn").checked;
+    var list = acts.filter(function (a) { return (!who || a.username === who) && (!warn || isWarn(a)); });
+    $("actBox").innerHTML = !list.length ? "<div class='empty'>Sin actividad con ese filtro.</div>" :
+      "<table><tr><th>Usuario</th><th>Página</th><th>Cuándo</th></tr>" + list.map(function (a) {
+        var bad = isWarn(a);
+        return "<tr" + (bad ? " style='background:#2a1018'" : "") + "><td>" + esc(a.username) + "</td><td>" + (bad ? "<span class='tag exp'>" + esc(a.page) + "</span>" : esc(a.page)) + "</td><td>" + when(a.ts) + "</td></tr>";
+      }).join("") + "</table>";
+  }
+  $("actUser").onchange = renderActs; $("actWarn").onchange = renderActs;
 
   function render(list) {
     users = list;
@@ -213,7 +227,7 @@
 
     $("userBox").innerHTML = users.length ? "<table><tr><th>Usuario</th><th>Nombre</th><th>Estado</th><th>Acceso</th><th>Última conexión</th><th></th></tr>" + users.map(function (u) {
       var btns = (u.status === "approved" ? "<button class='bad' data-a='blocked' data-id='" + u.id + "'>Bloquear</button> " : "") +
-        "<button class='ok' data-a='d30' data-id='" + u.id + "'>+30 días</button> <button data-a='unl' data-id='" + u.id + "'>Ilimitado</button>";
+        "<button data-a='act' data-name='" + esc(u.username) + "'>Ver actividad</button> <button class='ok' data-a='d30' data-id='" + u.id + "'>+30 días</button> <button data-a='unl' data-id='" + u.id + "'>Ilimitado</button>";
       return "<tr><td>" + esc(u.username) + "</td><td>" + esc(u.name) + "</td><td><span class='tag " + esc(u.status) + "'>" + esc(u.status) + "</span></td><td>" + expText(u) + "</td><td>" + when(u.lastSeen) + "</td><td>" + btns + " <button data-a='delete' data-id='" + u.id + "'>Borrar</button></td></tr>";
     }).join("") + "</table>" : "<div class='empty'>Aún no hay usuarios.</div>";
   }
@@ -222,6 +236,7 @@
     var b = e.target.closest("button[data-a]");
     if (!b) return;
     var id = b.dataset.id, a = b.dataset.a;
+    if (a === "act") { $("actUser").value = b.dataset.name; $("actWarn").checked = false; renderActs(); $("actBox").scrollIntoView({ behavior: "smooth" }); return; }
     if (a === "copy") { navigator.clipboard && navigator.clipboard.writeText(pretty(id)); b.textContent = "Copiada"; return; }
     if (a === "deltok") { if (confirm("¿Borrar esta clave?")) S.db.collection("tokens").doc(id).delete(); return; }
     if (a === "d30") return addDays(id, 30);
@@ -232,7 +247,16 @@
     } else setStatus(id, a);
   });
 
+  // Deja constancia de quién (con cuenta) intenta abrir el panel sin ser administrador.
+  async function logAttempt(user) {
+    try {
+      await S.db.collection("activity").add({ uid: user.uid, username: (user.email || "").split("@")[0],
+        page: "⚠ INTENTO de entrar al panel", ts: firebase.firestore.FieldValue.serverTimestamp() });
+    } catch (e) {}
+  }
+
   function start() {
+    try { CyberAuth.serverSession(S.auth.currentUser); } catch (e) {}
     $("gate").classList.add("hide"); $("pin").classList.add("hide"); $("app").classList.remove("hide");
     offs.push(S.db.collection("tokens").orderBy("createdAt", "desc").limit(100).onSnapshot(function (q) {
       renderTokens(q.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }));
@@ -240,11 +264,12 @@
     offs.push(S.db.collection("users").orderBy("createdAt", "desc").onSnapshot(function (q) {
       render(q.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }));
     }));
-    offs.push(S.db.collection("activity").orderBy("ts", "desc").limit(100).onSnapshot(function (q) {
-      $("actBox").innerHTML = q.empty ? "<div class='empty'>Sin actividad todavía.</div>" :
-        "<table><tr><th>Usuario</th><th>Página</th><th>Cuándo</th></tr>" + q.docs.map(function (d) {
-          var a = d.data(); return "<tr><td>" + esc(a.username) + "</td><td>" + esc(a.page) + "</td><td>" + when(a.ts) + "</td></tr>";
-        }).join("") + "</table>";
+    offs.push(S.db.collection("activity").orderBy("ts", "desc").limit(400).onSnapshot(function (q) {
+      acts = q.docs.map(function (d) { return d.data(); });
+      var sel = $("actUser"), cur = sel.value, names = {};
+      acts.forEach(function (a) { if (a.username) names[a.username] = 1; });
+      sel.innerHTML = "<option value=''>Todos</option>" + Object.keys(names).sort().map(function (n) { return "<option>" + esc(n) + "</option>"; }).join("");
+      sel.value = cur; renderActs();
     }));
   }
 
@@ -254,7 +279,7 @@
     ev.preventDefault(); $("gateErr").textContent = "";
     try {
       var c = await S.auth.signInWithEmailAndPassword(CyberAuth.toEmail($("u").value), $("p").value);
-      if (!CyberAuth.isAdmin(c.user)) { await S.auth.signOut(); $("gateErr").textContent = "Esta cuenta no es de administrador."; return; }
+      if (!CyberAuth.isAdmin(c.user)) { await logAttempt(c.user); await S.auth.signOut(); $("gateErr").textContent = "Esta cuenta no es de administrador."; return; }
       await CyberAuth.serverSession(c.user);
       pinGate();
     } catch (e) { $("gateErr").textContent = "Usuario o contraseña incorrectos."; }
@@ -264,7 +289,12 @@
     if (!CyberAuth.configured()) { $("gateErr").textContent = "Falta configurar firebase-config.js"; return; }
     try {
       S = await CyberAuth.ready();
-      S.auth.onAuthStateChanged(function (u) { if (u && CyberAuth.isAdmin(u) && $("app").classList.contains("hide") && $("pin").classList.contains("hide")) pinGate(); });
+      S.auth.onAuthStateChanged(function (u) {
+        if (u && !CyberAuth.isAdmin(u)) {
+          if (!sessionStorage.getItem("cyb_panel_try")) { sessionStorage.setItem("cyb_panel_try", "1"); logAttempt(u); }
+          $("gateErr").textContent = "Esta cuenta no es de administrador."; return;
+        }
+        if (u && CyberAuth.isAdmin(u) && $("app").classList.contains("hide") && $("pin").classList.contains("hide")) pinGate(); });
     } catch (e) { $("gateErr").textContent = "No se pudo conectar con Firebase."; }
   })();
 })();
