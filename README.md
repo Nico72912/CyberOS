@@ -1,0 +1,61 @@
+# ⭐ CyberOS — The Web-Based Operating System
+
+CyberOS is one of the **best unblocked games websites** and a full **OS inside your web browser**. It includes an AI-powered assistant, a real chat system, tons of games, and a fast proxy — all in one place.
+
+---
+
+## 🚀 Features
+
+### 🧠 AI Chatbot
+
+CyberOS includes a built-in AI assistant that can help with anything from schoolwork to playing games.
+
+### 💬 Chat With Friends
+
+A fully working chat system that lets you message your friends instantly — right inside the OS.
+
+### 🎮 125+ Unblocked Games
+
+Play from a giant collection of 710+ hand-picked and fully unblocked games.
+
+### 🌐 Built-In Proxy
+
+Access blocked websites using the integrated proxy system.
+
+### 💻 OS-Style Interface
+
+A clean, fast, desktop-like UI that feels like you’re using a real operating system in your browser.
+
+---
+
+## 🔧 Deploy Your Own CyberOS
+
+Click the button below to instantly clone and deploy it on Vercel:
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/Nico72912/CyberOS)
+
+---
+
+## 📁 Tech Stack
+
+* HTML / CSS / JS
+* Custom UI framework
+* Proxy system
+* Dynamic game loader
+* Vercel hosting
+
+---
+
+## 🌟 Why CyberOS?
+
+* Works at school
+* No extensions needed
+
+
+
+credit to .ly hi you for that thing
+* Fast, clean UI
+* Easy to fork and customize
+* Works with — Mac, Chromebook, tablet (kinda), and PC
+
+---
