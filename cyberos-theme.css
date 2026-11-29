@@ -1,0 +1,107 @@
+/* CyberOS · tema "cristal" para el escritorio.
+   Se carga al final de la página para ganar a los estilos antiguos. */
+:root {
+  --cy-ink:#070a1f; --cy-text:#eef0ff; --cy-muted:#a9b0d6;
+  --cy-indigo:#3b2fe0; --cy-magenta:#c026d3;
+  --cy-glass:rgba(12,16,46,.55); --cy-glass-strong:rgba(9,12,36,.82);
+  --cy-line:rgba(255,255,255,.13);
+  --cy-display:"Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --cy-shadow:0 22px 60px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.14);
+}
+body { font-family:var(--cy-display); }
+
+/* ---- Barra superior ---- */
+.tnav {
+  height:36px !important; opacity:1 !important; gap:4px;
+  background:linear-gradient(180deg, rgba(7,10,31,.78), rgba(7,10,31,.38)) !important;
+  border:0 !important; border-bottom:1px solid var(--cy-line) !important;
+  -webkit-backdrop-filter:blur(16px) saturate(160%); backdrop-filter:blur(16px) saturate(160%);
+}
+.tnav > a { display:flex; align-items:center; justify-content:center; width:36px; height:28px; border-radius:9px; cursor:pointer; transition:background .15s; }
+.tnav > a:hover { background:rgba(255,255,255,.14); }
+.timg { width:17px !important; transform:none !important; opacity:.92; }
+#battery2, #clock2 { top:0 !important; height:36px; display:flex; align-items:center; margin:0 !important; }
+#clock2 { right:18px !important; font:600 .95rem var(--cy-display) !important; color:var(--cy-text) !important; letter-spacing:.2px; font-variant-numeric:tabular-nums; }
+#battery2 { right:130px !important; color:var(--cy-text); font:600 .85rem var(--cy-display); }
+
+/* ---- Reloj central ---- */
+.clock { font-family:var(--cy-display) !important; font-size:clamp(46px,6.2vw,84px) !important; font-weight:800 !important; letter-spacing:-.03em;
+  text-shadow:0 6px 40px rgba(0,0,0,.55) !important; top:11vh !important; }
+.battery { font-family:var(--cy-display) !important; font-size:clamp(16px,1.7vw,22px) !important; font-weight:500 !important; color:rgba(238,240,255,.88) !important;
+  text-shadow:0 3px 18px rgba(0,0,0,.6) !important; top:calc(11vh + clamp(52px,7vw,92px)) !important; letter-spacing:.3px; }
+
+/* ---- Iconos del escritorio ---- */
+.icon { padding:8px 4px; border-radius:16px; transition:background .15s, transform .15s; cursor:pointer !important; }
+.icon:hover { background:rgba(255,255,255,.12); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); }
+.icon img { width:52px !important; height:52px !important; border-radius:15px !important; box-shadow:0 10px 24px rgba(0,0,0,.4); }
+.icon span { font-family:var(--cy-display) !important; font-size:12.5px !important; font-weight:600; margin-top:8px !important; color:var(--cy-text) !important;
+  text-shadow:0 1px 8px rgba(0,0,0,.85) !important; }
+
+/* ---- Dock ---- */
+.navbar, .musicNav, .fpscounter {
+  background:var(--cy-glass) !important; border:1px solid var(--cy-line) !important; box-shadow:var(--cy-shadow) !important;
+  -webkit-backdrop-filter:blur(22px) saturate(170%) !important; backdrop-filter:blur(22px) saturate(170%) !important;
+}
+.navbar::after, .musicNav::after { content:none !important; display:none !important; }
+.navbar { height:66px !important; border-radius:24px !important; padding:0 14px !important; gap:10px !important; bottom:14px !important; }
+.navbar img { width:42px !important; height:42px !important; border-radius:13px; padding:0; object-fit:cover; filter:none !important;
+  box-shadow:0 8px 18px rgba(0,0,0,.35); transition:transform .18s cubic-bezier(.3,1.4,.5,1), box-shadow .18s !important; }
+.navbar img:hover { transform:translateY(-7px) scale(1.12) !important; box-shadow:0 16px 28px rgba(0,0,0,.45), 0 0 0 2px rgba(255,255,255,.18); }
+.navbar img:active { transform:translateY(-2px) scale(1.04) !important; }
+.nav-divider { height:34px !important; background:var(--cy-line) !important; }
+.navbar .dock-logo { box-shadow:0 8px 22px rgba(120,60,255,.5); }
+.musicNav { height:66px !important; border-radius:22px !important; bottom:14px !important; color:var(--cy-text); }
+#t9-title { font-family:var(--cy-display) !important; }
+.fpscounter { height:42px !important; border-radius:16px !important; color:var(--cy-text); }
+#fpsCounter { font:700 .95rem var(--cy-display) !important; margin:0; }
+
+/* ---- Notificaciones ---- */
+.notify {
+  background:var(--cy-glass-strong) !important; border:1px solid var(--cy-line) !important; border-radius:16px !important; width:210px !important;
+  box-shadow:var(--cy-shadow); -webkit-backdrop-filter:blur(18px) saturate(160%); backdrop-filter:blur(18px) saturate(160%);
+  font-family:var(--cy-display) !important; top:52px !important; padding:12px 14px !important; cursor:pointer; position:absolute;
+}
+.notify::before { content:""; position:absolute; left:0; top:12px; bottom:12px; width:3px; border-radius:3px; background:linear-gradient(180deg,var(--cy-indigo),var(--cy-magenta)); }
+.notify:hover { transform:translateY(-1px); background:rgba(20,26,70,.88) !important; }
+.notify2 { display:none !important; }
+.ntitle { font-size:13px !important; font-weight:700 !important; letter-spacing:.2px; }
+.desc { font-size:11.5px !important; opacity:.75 !important; }
+
+/* ---- Ventanas ---- */
+#settingsDiv, #movieDiv, #aiDiv, #terminalDiv, #animeDiv, #blkDiv, #musicDiv, #roDiv, #t9Div, #appsDiv, #updateDiv, #widgetDiv, #collabDiv,
+#soundDiv, #hacksDiv, #calcDiv, #emulatorDiv, #searchDiv, #adminDiv, #hiddenDiv {
+  background:var(--cy-glass-strong) !important; border:1px solid var(--cy-line) !important; border-radius:22px !important; opacity:1 !important;
+  box-shadow:0 30px 90px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.12) !important;
+  -webkit-backdrop-filter:blur(26px) saturate(160%); backdrop-filter:blur(26px) saturate(160%);
+  font-family:var(--cy-display); color:var(--cy-text) !important;
+}
+.close-btn, .full-btn { font-size:16px !important; line-height:1; transition:transform .12s, filter .12s; }
+.close-btn:hover, .full-btn:hover { transform:scale(1.25); filter:brightness(1.2); }
+#settingsDiv h1, #settingsDiv h2, #settingsDiv h3, .gtext { font-family:var(--cy-display) !important; letter-spacing:-.01em; }
+.wp-grid { gap:12px !important; }
+.wp-card { border-radius:14px !important; border:2px solid transparent !important; box-shadow:0 8px 22px rgba(0,0,0,.35); transition:transform .15s, border-color .15s !important; }
+.wp-card:hover { transform:translateY(-3px); }
+.wp-card.wp-active { border-color:#a99fff !important; }
+button { font-family:var(--cy-display); }
+
+@media (max-width:760px) {
+  .navbar { gap:6px !important; padding:0 10px !important; }
+  .navbar img { width:36px !important; height:36px !important; }
+  .musicNav, .fpscounter { display:none !important; }
+}
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; animation-duration:.01ms !important; } }
+
+/* ---- Iconos: selección y hueco ---- */
+.icon { width:94px !important; padding:8px 4px !important; }
+.icon.selected, .icon:hover { background:rgba(255,255,255,.15) !important; border-radius:16px !important; }
+.icon span { font-size:12px !important; line-height:1.25; }
+
+/* ---- Barras de desplazamiento ---- */
+* { scrollbar-width:thin; scrollbar-color:rgba(255,255,255,.28) transparent; }
+::-webkit-scrollbar { width:10px; height:10px; }
+::-webkit-scrollbar-thumb { background:rgba(255,255,255,.25); border-radius:10px; border:2px solid transparent; background-clip:content-box; }
+::-webkit-scrollbar-thumb:hover { background:rgba(255,255,255,.4); background-clip:content-box; }
+::-webkit-scrollbar-corner, ::-webkit-resizer { background:transparent; }
+
+/* Sin app de música: se oculta el reproductor mini y el panel */
+#musicNav, .musicNav, #musicDiv { display:none !important; }

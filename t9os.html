@@ -12,7 +12,7 @@
 <link rel="shortcut icon" type="image/jpg" href="favicon.png"/>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
 
-<title>Learnify</title>
+<title>CyberOS</title>
 
 </head>
 <body>
@@ -956,7 +956,7 @@ border: 1px solid rgba(255, 255, 255, 0.15);
 <div id="navbar" class="navbar">
 
    <a onclick="t9()">
-    <img src="logo.png">
+    <img src="cyberos-mark.svg" alt="CyberOS" class="dock-logo">
   </a>
       <div class="nav-divider"></div>
 
@@ -970,15 +970,6 @@ border: 1px solid rgba(255, 255, 255, 0.15);
   </a>
   <a onclick="movie()">
     <img src="netflix2.png">
-  </a>
-   <a onclick="music()">
-    <img src="spotify.png">
-  </a>
- 
-
-
-    <a onclick="Chat()">
-    <img style="border-radius:35%;" src="discord2.png">
   </a>
   
 
@@ -1123,37 +1114,10 @@ border: 1px solid rgba(255, 255, 255, 0.15);
 
     <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center; gap:12px; padding: 50px 20px 20px;">
 
-      <h1 style="color:white;">Version 3.7</h1>
-      <h3 style="color:white;">New update: ui changes, improved ai,cine cloud, live wallpapers, 6k games.</h3>
-      <h3 style="color:white;">New links: join the server for more links!</h3>
-
-      <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center;">
-        <a style="background-color:#000; padding:10px 20px; color:#fff; border-radius:10px; font-family:sans-serif; text-decoration:none;" href="https://vercel.com/new/clone?repository-url=https://github.com/t9lat22/t9lat22.github.io" target="_blank">make Vercel links</a>
-        <a style="background-color:#fff; padding:10px 20px; color:#000; border-radius:10px; font-family:sans-serif; text-decoration:none;" href="https://app.netlify.com/start/deploy?repository=https%3A%2F%2Fgithub.com%2Ft9lat22%2Ft9lat22.github.io" target="_blank">make Netlify links</a>
-        <a style="background-color:#000; padding:10px 20px; color:#fff; border-radius:10px; font-family:sans-serif; text-decoration:none;" href="https://forms.gle/BSTZQSijox8Dm2nL8" target="_blank">Give feedback</a>
-      </div>
-
-      <h3 style="color:white;">If you would like to help out CyberOS please donate to our Ko-Fi. Thank you!</h3>
-
-      <div style="display:flex; flex-wrap:wrap; gap:10px; justify-content:center;">
-        <a style="background-color:#fff; padding:10px 20px; color:#000; border-radius:10px; font-family:sans-serif; text-decoration:none;" href="https://ko-fi.com/t9oss" target="_blank">Donate!</a>
-        <a style="background-color:#7289da; padding:10px 20px; color:#fff; border-radius:10px; font-family:sans-serif; text-decoration:none;" href="https://discord.gg/yRTtj35HyJ" target="_blank">Join server!</a>
-        <a style="background-color:#fff; padding:10px 20px; color:#000; border-radius:10px; font-family:sans-serif; text-decoration:none;" href="ad.html" target="_blank">support CyberOS for free</a>
-      </div>
-
-      <h3 style="color:white;" id="random-text">Fun fact:</h3>
+      <h1 style="color:white;">CyberOS</h1>
+      <h3 style="color:white;">Novedades: nuevo diseño del escritorio, fondo de Minecraft animado por defecto, acceso con cuenta y modo invitado.</h3>
 
     </div>
-
-    <script>
-      const texts = [
-        'Fun fact: CyberOS got ddosed before, yet they still failed.',
-        'Fun fact: It is said that if you dont join our DC server T9 will haunt you.',
-        'Fun fact: I make little money from CyberOS so a donation would be nice.',
-        'Fun fact: my old DC account got banned and i lost my old server too with 700 members :('
-      ];
-      document.getElementById("random-text").textContent = texts[Math.floor(Math.random() * texts.length)];
-    </script>
 </div>
 
 
@@ -1480,11 +1444,6 @@ border-top:2px solid gray;
     <span>Games</span>
   </div>
 
-  <div class="app-icon" onclick="closeT9(); music()">
-    <img src="spotify.png">
-    <span>Music</span>
-  </div>
-
   <div class="app-icon" onclick="closeT9(); movie()">
     <img src="netflix2.png">
     <span>Movies</span>
@@ -1652,16 +1611,7 @@ background: linear-gradient(
 
 </div>
 
-<div onclick="window.open('https://discord.gg/8sHzTtnUSu', '_blank')" class="notify2">
 
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="white">
-    <path d="M12 2a7 7 0 0 0-7 7v4.28l-1.7 1.7A1 1 0 0 0 4 17h16a1 1 0 0 0 .7-1.72L19 13.28V9a7 7 0 0 0-7-7zm0 20a2 2 0 0 0 2-2h-4a2 2 0 0 0 2 2z"/>
-  </svg>
-
-  <div class="ntext">
-    <div class="ntitle">JOIN SERVER</div>
-    <div class="desc">Join our server for sneak peaks and link drops!</div>
-  </div>
 
 </div>
 
@@ -1909,7 +1859,7 @@ animation: osOpenReal 0.32s cubic-bezier(.22,1,.36,1) forwards;
 
 <h3 style="  left: 50%; color:white; top:-9.5px; position: absolute;   transform: translateX(-50%);      " >Music</h3>
  
-<iframe id="frameMusic" src="music4.html"></iframe>
+<iframe id="frameMusic" src="about:blank"></iframe>
 
 
 
@@ -2142,14 +2092,7 @@ document.addEventListener("click", () => {
 </div>
 
 <div id="tnav" class="tnav">
-
-   
-
-  <a href="https://discord.gg/tknXENDkzY">
-    <img class="timg" src="discord.png">
-  </a>  
-
-  <a onclick="settings()">
+<a onclick="settings()">
     <img class="timg" src="settings22.png">
   </a>
 
@@ -2533,8 +2476,8 @@ document.getElementById('day').textContent = day;
 
   // Restore wallpaper on load
   function restore() {
-  var savedFile = localStorage.getItem('wp_file') || localStorage.getItem('selectedBackground') || 'crimson-blind.mp4';
-var savedType = localStorage.getItem('backgroundType') || 'image';
+  var savedFile = localStorage.getItem('wp_file') || localStorage.getItem('selectedBackground') || 'minecraftCozy2.mp4';
+  var savedType = localStorage.getItem('backgroundType') || (/\.(mp4|webm)$/i.test(savedFile) ? 'video' : 'image');
     
     if (savedFile && savedType === 'video') {
       applyWP(savedFile, true);
@@ -3896,6 +3839,9 @@ function admin(){ openDiv('adminDiv'); }
 </script>
 <script src="https://cdn.jsdelivr.net/gh/docklib/partners@master/partner-5b49fd63.js"></script>
 
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="cyberos-theme.css">
 </body>
 
 </html>

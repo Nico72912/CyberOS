@@ -4,13 +4,13 @@
 <link rel="shortcut icon" type="image/jpg" href="favicon.png"/>
 <div class="typewriter">
   <h1 id="time2">CyberOS</h1>
+  <p class="cy-sub" id="cy-date"></p>
 </div>
 
 <script>
   function updateTime2() {
     var date = new Date();
-    var options = { hour: 'numeric', minute: 'numeric', hour12: true };
-    var formattedTime = date.toLocaleTimeString('en-US', options);
+    var formattedTime = date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
     document.getElementById("time2").innerHTML = formattedTime;
   }
 
@@ -309,14 +309,7 @@ if (selectedBackground) {
 
 
 <div class="tnav">
-
-   
-
-  <a href="https://discord.gg/tknXENDkzY">
-    <img class="timg" src="discord.png">
-  </a>  
-
-  <a onclick="settings()">
+<a onclick="settings()">
     <img class="timg" src="https://t9os.pages.dev/settings22.png">
   </a>
 
@@ -640,3 +633,38 @@ color: white;
     }, 3000);
   </script>
 
+
+<video id="cy-bg" muted loop playsinline autoplay preload="auto" aria-hidden="true"></video>
+<style>
+  :root { --cy-display:"Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  #cy-bg { position:fixed; inset:0; width:100%; height:100%; object-fit:cover; z-index:-1; background:#070a1f; }
+  body::after { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none; background:radial-gradient(1000px 600px at 50% 30%, transparent, rgba(7,10,31,.55)); }
+  .bg-animation { display:none !important; }
+  .typewriter { position:fixed; left:0; right:0; top:19vh; text-align:center; }
+  .typewriter h1 { font-family:var(--cy-display) !important; font-weight:800; font-size:clamp(76px,15vw,170px) !important; letter-spacing:-.04em !important; top:0 !important; line-height:.95;
+    font-variant-numeric:tabular-nums; text-shadow:0 8px 50px rgba(0,0,0,.55); }
+  .cy-sub { margin:14px 0 0; font:500 clamp(16px,2vw,22px) var(--cy-display); color:rgba(238,240,255,.88); text-shadow:0 3px 18px rgba(0,0,0,.6); }
+  .container { position:fixed; left:0; right:0; top:58vh; }
+  .container button { position:static !important; font-family:var(--cy-display); font-weight:700; font-size:18px; letter-spacing:.01em; padding:15px 30px !important; border-radius:18px !important;
+    background:linear-gradient(120deg,#3b2fe0,#c026d3) !important; box-shadow:0 14px 40px rgba(120,60,255,.45), inset 0 1px 0 rgba(255,255,255,.3); transition:transform .15s, filter .15s; }
+  .container button:hover { transform:translateY(-2px); filter:brightness(1.1); }
+  .container button svg { margin-right:8px; }
+  @media (max-width:560px) { .typewriter { top:15vh; } .container { top:56vh; } }
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="cyberos-theme.css">
+<script>
+  // Fondo predeterminado: Minecraft en movimiento (o el que el usuario haya elegido).
+  (function () {
+    var f = "minecraftCozy2.mp4";
+    try { f = localStorage.getItem("wp_file") || localStorage.getItem("selectedBackground") || f; } catch (e) {}
+    if (/^blob:/.test(f)) f = "minecraftCozy2.mp4";
+    var v = document.getElementById("cy-bg");
+    if (/\.(mp4|webm)$/i.test(f)) { v.src = f; v.play && v.play().catch(function () {}); }
+    else { v.remove(); document.body.style.background = "url('" + f + "') center/cover fixed no-repeat"; }
+    var d = document.getElementById("cy-date");
+    function t() { var x = new Date().toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" }); d.textContent = x.charAt(0).toUpperCase() + x.slice(1); }
+    t(); setInterval(t, 60000);
+  })();
+</script>
