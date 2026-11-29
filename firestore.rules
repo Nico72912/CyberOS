@@ -5,7 +5,7 @@ service cloud.firestore {
     // Sustituye por el UID de tu cuenta de administrador
     // (Firebase Console > Authentication > Users > columna "User UID").
     function isAdmin() {
-      return request.auth != null && request.auth.uid == 'PEGA_AQUI_EL_UID_DEL_ADMIN';
+      return request.auth != null && request.auth.uid == 'ma2YQgSZovcch5qUqpkwkFztGMJ3';
     }
 
     // ---- Usuarios ----

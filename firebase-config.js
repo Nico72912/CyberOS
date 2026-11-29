@@ -10,4 +10,4 @@ window.CYBEROS_FIREBASE = {
 
 // UID de tu cuenta de administrador (Firebase Console > Authentication > Users).
 // La seguridad real está en firestore.rules; esto solo decide a qué pantalla te lleva.
-window.CYBEROS_ADMIN_UID = "PEGA_AQUI_EL_UID_DEL_ADMIN";
+window.CYBEROS_ADMIN_UID = "ma2YQgSZovcch5qUqpkwkFztGMJ3";
