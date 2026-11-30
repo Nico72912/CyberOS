@@ -25,6 +25,25 @@
     if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
   }
 
+  // Aviso unos días antes de que caduque la cuenta, y cierre automático al caducar.
+  function watchExpiry(ms) {
+    if (ms === null || ms === undefined) return;
+    var days = Math.ceil(ms / 864e5);
+    if (days <= 5 && !sessionStorage.getItem("cyb_exp_warn")) {
+      var show = function () {
+        var b = document.createElement("div");
+        b.style.cssText = "position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:2147483646;background:#2a1d05;color:#ffd58a;border:1px solid #7a5a1a;font:600 14px system-ui,sans-serif;padding:10px 16px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.45);max-width:92vw";
+        b.textContent = "Tu acceso termina " + (days <= 1 ? "hoy o mañana" : "en " + days + " días") + ". Pide una clave nueva al administrador.";
+        var x = document.createElement("button"); x.textContent = "✕";
+        x.style.cssText = "margin-left:12px;background:none;border:0;color:inherit;cursor:pointer;font-size:14px";
+        x.onclick = function () { b.remove(); sessionStorage.setItem("cyb_exp_warn", "1"); };
+        b.appendChild(x); document.body.appendChild(b);
+      };
+      if (document.body) show(); else document.addEventListener("DOMContentLoaded", show);
+    }
+    if (ms > 0 && ms < 2147483000) setTimeout(function () { location.replace("login.html"); }, ms + 1000);
+  }
+
   function toLogin() { location.replace("login.html"); }
 
   (async function () {
@@ -37,6 +56,7 @@
       if (!CyberAuth.isAdmin(user)) {
         var snap = await s.db.collection("users").doc(user.uid).get();
         if (!snap.exists || !CyberAuth.isActive(snap.data())) return toLogin();
+        watchExpiry(CyberAuth.msLeft(snap.data()));
       }
       // Se mantiene la pantalla de carga hasta que el escritorio (iframe) termina de cargar.
       var done = function () { CyberAuth.hideLoader(); };

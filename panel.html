@@ -85,13 +85,20 @@
     </form>
     <div class="box" id="tokBox" style="margin-top:10px"></div>
 
+    <h2>Estadísticas</h2>
+    <div class="box" id="statsBox" style="padding:14px"></div>
+
+    <h2>Juegos reportados</h2>
+    <div class="box" id="repBox"></div>
+    <div class="box" id="hidBox" style="margin-top:10px"></div>
+
     <h2>Juegos de Steam</h2>
     <form id="gameForm" class="box" style="padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:end">
       <label style="font-size:.8rem;color:var(--muted)">Nombre<br><input id="gName" type="text" maxlength="60" required style="width:200px"></label>
       <label style="font-size:.8rem;color:var(--muted)">Imagen<br><input id="gImg" type="file" accept="image/*" required></label>
       <label style="font-size:.8rem;color:var(--muted)">Archivo HTML<br><input id="gFile" type="file" accept=".html,.htm,text/html"></label>
       <label style="font-size:.8rem;color:var(--muted)">o dirección del juego<br><input id="gUrl" type="url" placeholder="https://..." style="width:230px"></label>
-      <button class="ok" type="submit">Añadir juego</button>
+      <button class="ok" type="submit" id="gBtn">Añadir juego</button><button type="button" id="gCancel" class="hide">Cancelar edición</button>
       <span id="gMsg" style="font-size:.8rem;color:var(--muted);flex-basis:100%">El HTML debe ser un solo archivo (máx. 700 KB, con todo dentro). Si el juego tiene varios archivos, súbelo a un hosting y pon su dirección.</span>
     </form>
     <div class="box" id="gameBox" style="margin-top:10px"></div>
@@ -210,7 +217,7 @@
       else $("pinErr").textContent = "PIN incorrecto (" + (5 - tries) + " intentos).";
     };
   }
-  var users = [], acts = [];
+  var users = [], acts = [], games = [], reports = [], hiddenList = [], editId = null;
   function isWarn(a) { return String(a.page || "").indexOf("INTENTO") >= 0; }
   function renderActs() {
     var who = $("actUser").value, warn = $("actWarn").checked;
@@ -221,10 +228,11 @@
         return "<tr" + (bad ? " style='background:#2a1018'" : "") + "><td>" + esc(a.username) + "</td><td>" + (bad ? "<span class='tag exp'>" + esc(a.page) + "</span>" : esc(a.page)) + "</td><td>" + when(a.ts) + "</td></tr>";
       }).join("") + "</table>";
   }
+  var _ra = renderActs; renderActs = function () { _ra(); renderStats(); };
   $("actUser").onchange = renderActs; $("actWarn").onchange = renderActs;
 
   function render(list) {
-    users = list;
+    users = list; renderStats();
     var pend = users.filter(function (u) { return u.status === "pending"; });
     var day = users.filter(function (u) { return u.lastSeen && u.lastSeen.toDate && Date.now() - u.lastSeen.toDate().getTime() < 864e5; });
     $("sPend").textContent = pend.length;
@@ -276,13 +284,21 @@
       render(q.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }));
     }));
     offs.push(S.db.collection("games").orderBy("createdAt", "desc").onSnapshot(function (q) {
+      games = q.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; });
       var box = $("gameBox");
-      if (!q.docs.length) { box.innerHTML = "<p style='padding:14px;color:var(--muted)'>Aún no has añadido juegos.</p>"; return; }
-      box.innerHTML = q.docs.map(function (d) { var g = d.data();
-        return "<div style='display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)'><img src='" + esc(g.thumb) + "' style='width:48px;height:48px;object-fit:cover;border-radius:8px'><b style='flex:1'>" + esc(g.name) + "</b><span style='color:var(--muted);font-size:.8rem'>" + (g.url ? "enlace" : "HTML") + "</span><button type='button' data-del='" + d.id + "'>Borrar</button></div>"; }).join("");
+      if (!games.length) { box.innerHTML = "<p style='padding:14px;color:var(--muted)'>Aún no has añadido juegos.</p>"; return; }
+      box.innerHTML = games.map(function (g) {
+        return "<div style='display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)'><img src='" + esc(g.thumb) + "' style='width:48px;height:48px;object-fit:cover;border-radius:8px'><b style='flex:1'>" + esc(g.name) + "</b><span style='color:var(--muted);font-size:.8rem'>" + (g.url ? "enlace" : "HTML") + "</span><button type='button' data-edit='" + g.id + "'>Editar</button><button type='button' data-del='" + g.id + "'>Borrar</button></div>"; }).join("");
       box.querySelectorAll("[data-del]").forEach(function (b) { b.onclick = function () { if (confirm("¿Borrar este juego?")) S.db.collection("games").doc(b.getAttribute("data-del")).delete(); }; });
+      box.querySelectorAll("[data-edit]").forEach(function (b) { b.onclick = function () { startEdit(b.getAttribute("data-edit")); }; });
     }));
-    offs.push(S.db.collection("activity").orderBy("ts", "desc").limit(400).onSnapshot(function (q) {
+    offs.push(S.db.collection("reports").orderBy("ts", "desc").limit(500).onSnapshot(function (q) {
+      reports = q.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }); renderReports();
+    }));
+    offs.push(S.db.collection("hiddenGames").onSnapshot(function (q) {
+      hiddenList = q.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }); renderReports();
+    }));
+    offs.push(S.db.collection("activity").orderBy("ts", "desc").limit(1500).onSnapshot(function (q) {
       acts = q.docs.map(function (d) { return d.data(); });
       var sel = $("actUser"), cur = sel.value, names = {};
       acts.forEach(function (a) { if (a.username) names[a.username] = 1; });
@@ -302,19 +318,79 @@
       img.onerror = function () { rej(new Error("No se pudo leer la imagen")); }; img.src = u;
     });
   }
+  function slug(n) { return String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80); }
+  function startEdit(id) {
+    var g = games.find(function (x) { return x.id === id; }); if (!g) return;
+    editId = id; $("gName").value = g.name || ""; $("gUrl").value = g.url || "";
+    $("gImg").required = false; $("gBtn").textContent = "Guardar cambios"; $("gCancel").classList.remove("hide");
+    $("gMsg").textContent = "Editando «" + g.name + "». Deja la imagen o el archivo vacíos para conservar los actuales.";
+    $("gameForm").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+  function endEdit() {
+    editId = null; $("gameForm").reset(); $("gImg").required = true; $("gBtn").textContent = "Añadir juego"; $("gCancel").classList.add("hide");
+  }
+  $("gCancel").onclick = function () { endEdit(); $("gMsg").textContent = ""; };
   $("gameForm").addEventListener("submit", async function (ev) {
-    ev.preventDefault(); var msg = $("gMsg"), name = $("gName").value.trim(), f = $("gFile").files[0], url = $("gUrl").value.trim();
+    ev.preventDefault(); var msg = $("gMsg"), name = $("gName").value.trim(), f = $("gFile").files[0], url = $("gUrl").value.trim(), img = $("gImg").files[0];
     try {
-      if (!f && !url) throw new Error("Sube un HTML o pon una dirección.");
+      var old = editId ? games.find(function (x) { return x.id === editId; }) : null;
+      if (!f && !url && !(old && (old.html || old.url))) throw new Error("Sube un HTML o pon una dirección.");
       if (url && !/^https:\/\//i.test(url)) throw new Error("La dirección debe empezar por https://");
       if (f && f.size > 700 * 1024) throw new Error("El HTML pesa más de 700 KB.");
       msg.textContent = "Guardando…";
-      var doc = { name: name, thumb: await thumbOf($("gImg").files[0]), createdAt: firebase.firestore.FieldValue.serverTimestamp() };
-      if (f) doc.html = await f.text(); else doc.url = url;
-      await S.db.collection("games").add(doc);
-      ev.target.reset(); msg.textContent = "Juego añadido. Aparece en Steam, sección «Mis juegos».";
+      var doc = { name: name };
+      if (img) doc.thumb = await thumbOf(img); else if (!old) throw new Error("Falta la imagen.");
+      if (f) { doc.html = await f.text(); doc.url = firebase.firestore.FieldValue.delete(); }
+      else if (url) { doc.url = url; doc.html = firebase.firestore.FieldValue.delete(); }
+      if (old) { await S.db.collection("games").doc(editId).update(doc); msg.textContent = "Cambios guardados."; }
+      else { doc.createdAt = firebase.firestore.FieldValue.serverTimestamp(); await S.db.collection("games").add(doc); msg.textContent = "Juego añadido. Aparece en Steam, sección «Mis juegos»."; }
+      var m = msg.textContent; endEdit(); msg.textContent = m;
     } catch (e) { msg.textContent = "Error: " + (e.message || e); }
   });
+
+  // ---- Reportes de juegos rotos ----
+  function renderReports() {
+    var by = {};
+    reports.forEach(function (r) { var k = slug(r.game); (by[k] = by[k] || { game: r.game, users: [], ids: [] }); by[k].users.push(r.username); by[k].ids.push(r.id); });
+    var hid = {}; hiddenList.forEach(function (h) { hid[h.id] = 1; });
+    var keys = Object.keys(by).sort(function (a, b) { return by[b].users.length - by[a].users.length; });
+    $("repBox").innerHTML = !keys.length ? "<div class='empty'>Nadie ha reportado juegos rotos.</div>" : keys.map(function (k) {
+      var g = by[k];
+      return "<div style='display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap'><b style='flex:1;min-width:160px'>" + esc(g.game) + "</b><span style='color:var(--muted);font-size:.8rem'>" + g.users.length + " reporte(s): " + esc(g.users.slice(0, 4).join(", ")) + "</span>" +
+        (hid[k] ? "<span class='tag exp'>Oculto</span>" : "<button type='button' data-hide='" + esc(k) + "' data-name='" + esc(g.game) + "'>Ocultar en Steam</button>") +
+        "<button type='button' data-clear='" + esc(g.ids.join(",")) + "'>Descartar</button></div>";
+    }).join("");
+    $("repBox").querySelectorAll("[data-hide]").forEach(function (b) { b.onclick = function () { S.db.collection("hiddenGames").doc(b.getAttribute("data-hide")).set({ name: b.getAttribute("data-name") }); }; });
+    $("repBox").querySelectorAll("[data-clear]").forEach(function (b) { b.onclick = function () { b.getAttribute("data-clear").split(",").forEach(function (id) { S.db.collection("reports").doc(id).delete(); }); }; });
+    $("hidBox").innerHTML = !hiddenList.length ? "" : "<div style='padding:10px 14px;color:var(--muted);font-size:.85rem'>Juegos ocultos en Steam</div>" + hiddenList.map(function (h) {
+      return "<div style='display:flex;align-items:center;gap:12px;padding:8px 14px;border-top:1px solid var(--line)'><b style='flex:1'>" + esc(h.name) + "</b><button type='button' data-show='" + esc(h.id) + "'>Volver a mostrar</button></div>"; }).join("");
+    $("hidBox").querySelectorAll("[data-show]").forEach(function (b) { b.onclick = function () { S.db.collection("hiddenGames").doc(b.getAttribute("data-show")).delete(); }; });
+  }
+
+  // ---- Estadísticas ----
+  function top(map, n) { return Object.keys(map).sort(function (a, b) { return map[b] - map[a]; }).slice(0, n); }
+  function renderStats() {
+    var now = Date.now(), day = 864e5, g = {}, u = {}, v24 = 0, v7 = 0, visitors = {};
+    acts.forEach(function (a) {
+      var t = a.ts && a.ts.toMillis ? a.ts.toMillis() : 0;
+      if (String(a.page).indexOf("juego:") === 0) { var n = a.page.slice(6); g[n] = (g[n] || 0) + 1; }
+      else { if (now - t < day) v24++; if (now - t < 7 * day) v7++; }
+      if (a.username) u[a.username] = (u[a.username] || 0) + 1;
+      if (now - t < 7 * day && a.username) visitors[a.username] = 1;
+    });
+    var active = 0, soon = 0;
+    users.forEach(function (x) {
+      if (x.status !== "approved") return;
+      var e = expOf(x); if (e === null || e > now) { active++; if (e !== null && e - now < 7 * day) soon++; }
+    });
+    function card(t, v) { return "<div style='flex:1;min-width:120px;background:rgba(255,255,255,.05);border-radius:12px;padding:10px 12px'><div style='font-size:1.4rem;font-weight:700'>" + v + "</div><div style='font-size:.8rem;color:var(--muted)'>" + t + "</div></div>"; }
+    function list(map, none) { var k = top(map, 8); return k.length ? k.map(function (n) { return "<div style='display:flex;justify-content:space-between;gap:10px;padding:3px 0'><span>" + esc(n) + "</span><b>" + map[n] + "</b></div>"; }).join("") : "<span style='color:var(--muted)'>" + none + "</span>"; }
+    $("statsBox").innerHTML = "<div style='display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px'>" +
+      card("Cuentas activas", active) + card("Caducan en 7 días", soon) + card("Visitas (24 h)", v24) + card("Visitas (7 días)", v7) + card("Usuarios distintos (7 días)", Object.keys(visitors).length) + "</div>" +
+      "<div style='display:flex;gap:24px;flex-wrap:wrap'><div style='flex:1;min-width:220px'><div style='color:var(--muted);font-size:.85rem;margin-bottom:6px'>Juegos más abiertos</div>" + list(g, "Aún sin datos (se empieza a contar ahora).") + "</div>" +
+      "<div style='flex:1;min-width:220px'><div style='color:var(--muted);font-size:.85rem;margin-bottom:6px'>Usuarios más activos</div>" + list(u, "Sin actividad.") + "</div></div>" +
+      "<div style='color:var(--muted);font-size:.75rem;margin-top:10px'>Basado en las últimas 1500 acciones registradas.</div>";
+  }
 
   $("out").onclick = function () { offs.forEach(function (f) { f(); }); S.auth.signOut().then(function () { location.reload(); }); };
 

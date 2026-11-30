@@ -63,6 +63,14 @@
         return now < data.redeemedAt.toMillis() + data.trialDays * 864e5;
       return true;
     },
+    // Milisegundos que le quedan a la cuenta (null = ilimitada).
+    msLeft: function (data) {
+      if (!data || data.unlimited === true) return null;
+      if (data.expiresAt && data.expiresAt.toMillis) return data.expiresAt.toMillis() - Date.now();
+      if (data.trialDays > 0 && data.redeemedAt && data.redeemedAt.toMillis)
+        return data.redeemedAt.toMillis() + data.trialDays * 864e5 - Date.now();
+      return null;
+    },
     // Pide al servidor una cookie de sesión (solo existe en Cloudflare; en otros hosts se ignora).
     serverSession: async function (user) {
       try {
