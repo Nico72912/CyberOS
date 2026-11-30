@@ -2,20 +2,14 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Sustituye por el UID de tu cuenta de administrador
-    // (Firebase Console > Authentication > Users > columna "User UID").
     function isAdmin() {
       return request.auth != null && request.auth.uid == 'ma2YQgSZovcch5qUqpkwkFztGMJ3';
     }
 
     // ---- Usuarios ----
     match /users/{uid} {
-      // Cada usuario solo lee su propia ficha; el administrador lee todas.
       allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
 
-      // Crear la cuenta SOLO es posible canjeando una clave libre, en un mismo lote:
-      //  - la ficha nace "approved" con los días de la clave (trialDays),
-      //  - y la clave queda marcada como usada por este usuario.
       allow create: if request.auth != null
         && request.auth.uid == uid
         && request.resource.data.keys().hasOnly(['username', 'name', 'status', 'createdAt', 'lastSeen', 'token', 'trialDays', 'redeemedAt'])
@@ -32,8 +26,6 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/tokens/$(request.resource.data.token)).data.usedBy == uid
         && request.resource.data.trialDays == get(/databases/$(database)/documents/tokens/$(request.resource.data.token)).data.days;
 
-      // El usuario solo puede actualizar su "lastSeen"; el administrador, todo
-      // (aprobar, bloquear, poner caducidad o acceso ilimitado).
       allow update: if isAdmin()
         || (request.auth != null
             && request.auth.uid == uid
@@ -44,12 +36,8 @@ service cloud.firestore {
 
     // ---- Claves de acceso (tokens) ----
     match /tokens/{code} {
-      // Una clave solo se puede consultar por su código exacto (no se pueden listar);
-      // el listado, la creación y el borrado son solo del administrador.
       allow get: if request.auth != null;
       allow list, create, delete: if isAdmin();
-      // Un usuario solo puede marcar una clave LIBRE como usada por él mismo,
-      // y solo si en ese mismo lote crea su ficha con esa clave.
       allow update: if isAdmin()
         || (request.auth != null
             && resource.data.usedBy == null
