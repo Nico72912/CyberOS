@@ -85,6 +85,17 @@
     </form>
     <div class="box" id="tokBox" style="margin-top:10px"></div>
 
+    <h2>Juegos de Steam</h2>
+    <form id="gameForm" class="box" style="padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:end">
+      <label style="font-size:.8rem;color:var(--muted)">Nombre<br><input id="gName" type="text" maxlength="60" required style="width:200px"></label>
+      <label style="font-size:.8rem;color:var(--muted)">Imagen<br><input id="gImg" type="file" accept="image/*" required></label>
+      <label style="font-size:.8rem;color:var(--muted)">Archivo HTML<br><input id="gFile" type="file" accept=".html,.htm,text/html"></label>
+      <label style="font-size:.8rem;color:var(--muted)">o dirección del juego<br><input id="gUrl" type="url" placeholder="https://..." style="width:230px"></label>
+      <button class="ok" type="submit">Añadir juego</button>
+      <span id="gMsg" style="font-size:.8rem;color:var(--muted);flex-basis:100%">El HTML debe ser un solo archivo (máx. 700 KB, con todo dentro). Si el juego tiene varios archivos, súbelo a un hosting y pon su dirección.</span>
+    </form>
+    <div class="box" id="gameBox" style="margin-top:10px"></div>
+
     <h2>Solicitudes pendientes (antiguas)</h2>
     <div class="box" id="pendBox"></div>
 
@@ -264,6 +275,13 @@
     offs.push(S.db.collection("users").orderBy("createdAt", "desc").onSnapshot(function (q) {
       render(q.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; }));
     }));
+    offs.push(S.db.collection("games").orderBy("createdAt", "desc").onSnapshot(function (q) {
+      var box = $("gameBox");
+      if (!q.docs.length) { box.innerHTML = "<p style='padding:14px;color:var(--muted)'>Aún no has añadido juegos.</p>"; return; }
+      box.innerHTML = q.docs.map(function (d) { var g = d.data();
+        return "<div style='display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)'><img src='" + esc(g.thumb) + "' style='width:48px;height:48px;object-fit:cover;border-radius:8px'><b style='flex:1'>" + esc(g.name) + "</b><span style='color:var(--muted);font-size:.8rem'>" + (g.url ? "enlace" : "HTML") + "</span><button type='button' data-del='" + d.id + "'>Borrar</button></div>"; }).join("");
+      box.querySelectorAll("[data-del]").forEach(function (b) { b.onclick = function () { if (confirm("¿Borrar este juego?")) S.db.collection("games").doc(b.getAttribute("data-del")).delete(); }; });
+    }));
     offs.push(S.db.collection("activity").orderBy("ts", "desc").limit(400).onSnapshot(function (q) {
       acts = q.docs.map(function (d) { return d.data(); });
       var sel = $("actUser"), cur = sel.value, names = {};
@@ -272,6 +290,31 @@
       sel.value = cur; renderActs();
     }));
   }
+
+  function thumbOf(file) {
+    return new Promise(function (res, rej) {
+      var img = new Image(), u = URL.createObjectURL(file);
+      img.onload = function () {
+        var W = 320, H = 200, c = document.createElement("canvas"); c.width = W; c.height = H;
+        var x = c.getContext("2d"), r = Math.max(W / img.width, H / img.height), w = img.width * r, h = img.height * r;
+        x.drawImage(img, (W - w) / 2, (H - h) / 2, w, h); URL.revokeObjectURL(u); res(c.toDataURL("image/jpeg", 0.8));
+      };
+      img.onerror = function () { rej(new Error("No se pudo leer la imagen")); }; img.src = u;
+    });
+  }
+  $("gameForm").addEventListener("submit", async function (ev) {
+    ev.preventDefault(); var msg = $("gMsg"), name = $("gName").value.trim(), f = $("gFile").files[0], url = $("gUrl").value.trim();
+    try {
+      if (!f && !url) throw new Error("Sube un HTML o pon una dirección.");
+      if (url && !/^https:\/\//i.test(url)) throw new Error("La dirección debe empezar por https://");
+      if (f && f.size > 700 * 1024) throw new Error("El HTML pesa más de 700 KB.");
+      msg.textContent = "Guardando…";
+      var doc = { name: name, thumb: await thumbOf($("gImg").files[0]), createdAt: firebase.firestore.FieldValue.serverTimestamp() };
+      if (f) doc.html = await f.text(); else doc.url = url;
+      await S.db.collection("games").add(doc);
+      ev.target.reset(); msg.textContent = "Juego añadido. Aparece en Steam, sección «Mis juegos».";
+    } catch (e) { msg.textContent = "Error: " + (e.message || e); }
+  });
 
   $("out").onclick = function () { offs.forEach(function (f) { f(); }); S.auth.signOut().then(function () { location.reload(); }); };
 

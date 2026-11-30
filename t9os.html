@@ -2997,7 +2997,39 @@ document.addEventListener('selectstart', e => e.preventDefault());
         });
       }catch(e){}
     }
-    f.addEventListener('load',function(){ hideDead(); setTimeout(hideDead,1500); setTimeout(hideDead,4000); });
+    /* Los juegos se cargan directamente por su dirección (como en "New Tab"): el método anterior
+       (descargar el HTML y abrirlo como blob) rompía los archivos que cada juego pide. */
+    function patchSteam(){
+      try{
+        var w=f.contentWindow; if(!w||!w.document||!/steam2/.test(w.location.pathname)) return;
+        w.fetchAndWriteGame=async function(url){ var fr=w.document.getElementById('gameFrame'); fr.src=url; };
+        addCustomGames(w);
+      }catch(e){}
+    }
+    function topAuth(){ var x=window; for(var i=0;i<5;i++){ if(x.CyberAuth) return x.CyberAuth; if(x===x.parent) break; x=x.parent; } return null; }
+    function addCustomGames(w){
+      var d=w.document; if(d.getElementById('custom-section')) return;
+      var A=topAuth(); if(!A||!A.ready) return;
+      A.ready().then(function(S){ return S.db.collection('games').orderBy('createdAt','desc').get(); }).then(function(q){
+        if(!q.docs.length||d.getElementById('custom-section')) return;
+        var t9=d.getElementById('t9-section'); if(!t9) return;
+        var sec=d.createElement('div'); sec.id='custom-section'; sec.className='section-wrapper';
+        sec.innerHTML='<div class="section-bar"><span class="section-title">🎮 Mis juegos</span><span class="section-count">'+q.docs.length+'</span></div><div class="section-content"><div class="game-grid"></div></div>';
+        var grid=sec.querySelector('.game-grid');
+        q.docs.forEach(function(doc){
+          var g=doc.data(), card=d.createElement('div'); card.className='game-card';
+          card.innerHTML='<div class="card-thumb-wrap"><img alt=""></div><div class="card-body"><div class="card-name"></div><div class="card-author"></div></div><div class="card-footer"><button class="card-play">▶ Play</button></div>';
+          card.querySelector('img').src=g.thumb||''; card.querySelector('.card-name').textContent=g.name||'';
+          card.onclick=function(){
+            var url=g.url; if(g.html) url=w.URL.createObjectURL(new w.Blob([g.html],{type:'text/html'}));
+            w.playGame({name:g.name,playUrl:url},'custom');
+          };
+          grid.appendChild(card);
+        });
+        t9.parentNode.insertBefore(sec,t9);
+      }).catch(function(){});
+    }
+    f.addEventListener('load',function(){ hideDead(); patchSteam(); setTimeout(function(){hideDead();patchSteam();},1500); setTimeout(function(){hideDead();patchSteam();},4000); });
   })();
   function hidden2(){
     const div = document.getElementById('hiddenDiv');

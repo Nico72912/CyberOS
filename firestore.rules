@@ -64,6 +64,12 @@ service cloud.firestore {
       allow read, write: if isAdmin();
     }
 
+    // ---- Juegos añadidos por el administrador ----
+    match /games/{id} {
+      allow read: if request.auth != null;
+      allow create, update, delete: if isAdmin();
+    }
+
     // ---- Actividad ----
     match /activity/{id} {
       allow create: if request.auth != null
