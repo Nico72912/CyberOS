@@ -968,6 +968,9 @@ border: 1px solid rgba(255, 255, 255, 0.15);
    <a onclick="ai()">
     <img src="chatgpt.png">
   </a>
+  <a onclick="browser()" title="Navegador">
+    <img src="icon-browser.svg" alt="Navegador">
+  </a>
   <a onclick="movie()">
     <img src="netflix2.png">
   </a>
@@ -1120,6 +1123,16 @@ border: 1px solid rgba(255, 255, 255, 0.15);
     </div>
 </div>
 
+
+<div id="browserDiv">
+  <button class="close-btn" onclick="document.getElementById('browserDiv').style.display='none';">●</button>
+  <iframe id="frameBrowser" src="browser.html" style="position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:6px;background:#0b0f2a"></iframe>
+</div>
+<style>
+#browserDiv{display:none;position:fixed;inset:0;margin:auto;width:78%;height:78%;z-index:1000;border-radius:10px;overflow:hidden;background:#0b0f2a;border:1px solid rgba(255,255,255,.18);box-shadow:0 20px 60px rgba(0,0,0,.5)}
+#browserDiv .close-btn{position:absolute;top:10px;right:12px;z-index:2;background:none;border:0;color:#ff5f57;cursor:pointer;font-size:16px}
+</style>
+<script>function browser(){ openDiv('browserDiv'); }</script>
 
 <div id="wwwDiv">
   <button class="close-btn" onclick="document.getElementById('wwwDiv').style.display = 'none';">●</button>
@@ -1701,7 +1714,7 @@ transform: translateX(0) scale(1);
 <button class="close-btn" onclick="document.getElementById('hiddenDiv').style.display = 'none';">●</button>
     <button class="full-btn" onclick="fullscreenIframe()">●</button>
 
-  <button class="back" style="top:7px; left: 50px; position: fixed; color:white;"    onclick="document.getElementById('frame2').src = 'select.html';">←</button>
+  <button class="back" style="top:7px; left: 50px; position: fixed; color:white;"    onclick="document.getElementById('frame2').src = 'steam2.html';">←</button>
 <h3 style="  left: 50%; color:white; top:-9.5px; position: absolute;   transform: translateX(-50%);      " >Games </h3>
 <h3  id="fpsCounter" style="  left: 80%; color:white; top:-9.5px; position: absolute;   transform: translateX(-80%);      " ></h3>
 
@@ -2694,11 +2707,6 @@ onclick="blk()" class="icon" style="left:100px; top:120px;"> <img style="border-
   <div onclick="ro()" class="icon" style="left:100px; top:320px;"> 
     <img src="steam.png" style="border-radius:200%; ">
     <span>Cine Cloud</span> </div>
-  <div onclick="window.open('juegos.html','_blank')" class="icon" style="left:100px; top:420px;">
-    <img src="icon-juegos.svg" alt="Juegos"><span>Juegos</span></div>
-
-  <div onclick="window.open('recursos.html','_blank')" class="icon" style="left:100px; top:520px;">
-    <img src="icon-recursos.svg" alt="Recursos"><span>Recursos</span></div>
  
 
 
@@ -2977,6 +2985,20 @@ document.addEventListener('selectstart', e => e.preventDefault());
   }
 </script>
 <script>
+  /* Hydra Network y Master Archive ya no existen en GitHub (404): se ocultan en Steam. */
+  (function(){
+    var f=document.getElementById('frame2'); if(!f) return;
+    function hideDead(){
+      try{
+        var d=f.contentDocument; if(!d||!/steam2/.test(f.contentWindow.location.pathname)) return;
+        ['hydra','archive'].forEach(function(k){
+          var c=d.getElementById(k+'-content'); if(c){ c.style.display='none'; var b=c.previousElementSibling; if(b) b.style.display='none'; }
+          var si=d.querySelector('.sidebar-item[data-cat="'+k+'"]'); if(si) si.style.display='none';
+        });
+      }catch(e){}
+    }
+    f.addEventListener('load',function(){ hideDead(); setTimeout(hideDead,1500); setTimeout(hideDead,4000); });
+  })();
   function hidden2(){
     const div = document.getElementById('hiddenDiv');
     div.style.display = div.style.display === 'block' ? 'none' : 'block';
@@ -3788,7 +3810,7 @@ window.addEventListener("blur",stopAll);
 </script>
 <!-- Matomo -->
 <script>
-const toggleFns = ['animeDiv','movieDiv','musicDiv','aiDiv','wwwDiv','ChatDiv','terminalDiv','roDiv','settingsDiv','calcDiv','searchDiv','hacksDiv','emulatorDiv','collabDiv','soundDiv','adminDiv','hiddenDiv', 'blkDiv', 'settingsDiv'];
+const toggleFns = ['animeDiv','movieDiv','musicDiv','aiDiv','wwwDiv','ChatDiv','terminalDiv','roDiv','settingsDiv','calcDiv','searchDiv','hacksDiv','emulatorDiv','collabDiv','soundDiv','adminDiv','hiddenDiv', 'browserDiv', 'blkDiv', 'settingsDiv'];
 
 toggleFns.forEach(id => {
   const div = document.getElementById(id);
