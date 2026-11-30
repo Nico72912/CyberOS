@@ -3003,6 +3003,12 @@ document.addEventListener('selectstart', e => e.preventDefault());
       try{
         var w=f.contentWindow; if(!w||!w.document||!/steam2/.test(w.location.pathname)) return;
         w.fetchAndWriteGame=async function(url){ var fr=w.document.getElementById('gameFrame'); fr.src=url; };
+        if(!w.__heroFixed && w.eval('typeof t9Games!=="undefined"&&t9Games.length')){
+          w.__heroFixed=true;
+          w.eval("setHero=function(i){var z=heroZones[i];heroIdx=i;document.getElementById('heroTitle').textContent=z.name||'';document.getElementById('heroAuthor').textContent='';document.getElementById('heroImg').src=z.coverFull||'';document.getElementById('heroPlayBtn').onclick=function(){playGame(z,'t9')};document.querySelectorAll('.hero-dot').forEach(function(d,j){d.classList.toggle('active',j===i)})};");
+          w.eval("heroZones=t9Games.filter(function(g){return /minecraft|infinite craft|fortzone|osu|celeste|terraria|doom|hollow knight|stumble|bendy|karlson/i.test(g.name)}).slice(0,6); if(!heroZones.length) heroZones=t9Games.slice(0,5);");
+          w.buildHero();
+        }
         addCustomGames(w);
       }catch(e){}
     }
