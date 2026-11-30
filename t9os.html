@@ -2980,6 +2980,14 @@ document.addEventListener('selectstart', e => e.preventDefault());
           ren(w.document.body);
           new w.MutationObserver(function(){ ren(w.document.body); }).observe(w.document.body,{childList:true,subtree:true,characterData:true});
         }
+        if(!w.__extraGames && w.eval('typeof t9Games!=="undefined"&&t9Games.length')){
+          w.__extraGames=true;
+          fetch('/juegos-extra.json',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():[]}).then(function(list){
+            if(!list||!list.length) return;
+            w.eval('window.__ex='+JSON.stringify(list));
+            w.eval("__ex.forEach(function(x){ if(!t9Games.some(function(g){return g.name===x.name})) t9Games.push({name:x.name,url:x.playUrl,cover:x.cover,source:'t9',coverFull:x.cover,playUrl:x.playUrl}); }); applySearch();");
+          }).catch(function(){});
+        }
         if(!w.__extras){
           w.__extras=true;
           var A=topAuth();
