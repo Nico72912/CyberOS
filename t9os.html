@@ -3009,6 +3009,20 @@ document.addEventListener('selectstart', e => e.preventDefault());
           w.eval("heroZones=t9Games.filter(function(g){return /minecraft|infinite craft|fortzone|osu|celeste|terraria|doom|hollow knight|stumble|bendy|karlson/i.test(g.name)}).slice(0,6); if(!heroZones.length) heroZones=t9Games.slice(0,5);");
           w.buildHero();
         }
+        if(!w.__renamed){
+          w.__renamed=true;
+          var ren=function(root){
+            var it=w.document.createTreeWalker(root,4,null), n, list=[];
+            while((n=it.nextNode())) list.push(n);
+            list.forEach(function(t){
+              var v=t.nodeValue; if(!v||v.indexOf('T9')<0) return;
+              var r=v.replace(/\bT9 (Collection|Games)\b/g,'CyberOS $1').replace(/^(\s*)T9(\s*)$/,'$1CyberOS$2');
+              if(r!==v) t.nodeValue=r;
+            });
+          };
+          ren(w.document.body);
+          new w.MutationObserver(function(){ ren(w.document.body); }).observe(w.document.body,{childList:true,subtree:true,characterData:true});
+        }
         addCustomGames(w);
       }catch(e){}
     }
