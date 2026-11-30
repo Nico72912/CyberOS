@@ -12,14 +12,14 @@ button{background:rgba(255,255,255,.1);border:0;color:#fff;border-radius:9px;pad
 #note{position:absolute;left:0;right:0;bottom:0;padding:7px 12px;background:rgba(11,15,42,.92);font-size:13px;color:#aab2d8;display:none;text-align:center}#note a{color:#9db0ff;cursor:pointer;text-decoration:underline}
 </style></head><body>
 <form id="bar"><button type="button" id="bk" disabled title="Atrás">←</button><button type="button" id="fw" disabled title="Adelante">→</button><button type="button" id="rl" title="Recargar">⟳</button><button type="button" id="hm" title="Inicio">⌂</button>
-<input id="q" placeholder="Busca o escribe una dirección" aria-label="Dirección" autocomplete="off"><button type="button" id="ext" title="Abrir en pestaña nueva">↗</button></form>
-<div id="main"><div id="home"><h1>Navegador</h1><p>Busca con DuckDuckGo o escribe una dirección. Algunas webs no permiten abrirse dentro de otra página; si ves un cuadro en blanco, usa ↗ para abrirla en una pestaña nueva.</p>
+<input id="q" placeholder="Busca en Wikipedia o escribe una dirección" aria-label="Dirección" autocomplete="off"><button type="button" id="web" title="Buscar en DuckDuckGo (pestaña nueva)">Web</button><button type="button" id="ext" title="Abrir en pestaña nueva">↗</button></form>
+<div id="main"><div id="home"><h1>Navegador</h1><p>Escribe y pulsa Enter para buscar en Wikipedia dentro de esta ventana, o escribe una dirección. Con «Web» buscas en DuckDuckGo en una pestaña nueva. Google, YouTube y otras webs no permiten abrirse aquí: si ves un cuadro en blanco, usa ↗.</p>
 <div id="tiles"><a data-u="https://en.wikipedia.org/wiki/Main_Page">Wikipedia</a><a data-u="https://www.openstreetmap.org/">OpenStreetMap</a><a data-u="https://archive.org/">Internet Archive</a><a data-u="https://duckduckgo.com/">DuckDuckGo</a></div></div>
 <iframe id="f" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox" title="Página"></iframe>
 <div id="note">¿No carga? Esta web no permite abrirse aquí. <a id="nl">Abrir en pestaña nueva</a></div></div>
 <script>
 var h=[],i=-1,f=document.getElementById('f'),q=document.getElementById('q'),home=document.getElementById('home'),note=document.getElementById('note');
-function norm(s){s=s.trim();if(!s)return'';if(/^https?:\/\//i.test(s))return s;if(/^[^\s\/]+\.[a-z]{2,}(\/\S*)?$/i.test(s))return'https://'+s;return'https://duckduckgo.com/?q='+encodeURIComponent(s)}
+function norm(s){s=s.trim();if(!s)return'';if(/^https?:\/\//i.test(s))return s;if(/^[^\s\/]+\.[a-z]{2,}(\/\S*)?$/i.test(s))return'https://'+s;return'https://es.wikipedia.org/w/index.php?search='+encodeURIComponent(s)}
 function show(){var u=h[i];home.style.display=u?'none':'block';f.style.display=u?'block':'none';note.style.display=u?'block':'none';if(u){f.src=u;q.value=u}else{f.src='about:blank';q.value=''}
 document.getElementById('bk').disabled=i<0;document.getElementById('fw').disabled=i>=h.length-1}
 function go(u){if(!u)return;h=h.slice(0,i+1);h.push(u);i=h.length-1;show()}
@@ -30,6 +30,6 @@ document.getElementById('fw').onclick=function(){if(i<h.length-1){i++;show()}};
 document.getElementById('rl').onclick=function(){if(h[i])f.src=h[i]};
 document.getElementById('hm').onclick=function(){h=h.slice(0,i+1);h.push('');i=h.length-1;show()};
 function ext(){if(h[i])window.open(h[i],'_blank','noopener,noreferrer')}
-document.getElementById('ext').onclick=ext;document.getElementById('nl').onclick=ext;
+document.getElementById('web').onclick=function(){var v=q.value.trim();var u=/^(https?:\/\/)?[^\s\/]+\.[a-z]{2,}(\/\S*)?$/i.test(v)?(/^https?:/i.test(v)?v:'https://'+v):'https://duckduckgo.com/?q='+encodeURIComponent(v);window.open(u,'_blank','noopener,noreferrer')};document.getElementById('ext').onclick=ext;document.getElementById('nl').onclick=ext;
 document.getElementById('tiles').onclick=function(e){var u=e.target.getAttribute&&e.target.getAttribute('data-u');if(u)go(u)};
 </script></body></html>
