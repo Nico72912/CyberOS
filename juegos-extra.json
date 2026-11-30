@@ -1,3 +1,4 @@
 [
-  { "name": "Hollow Knight Silksong", "playUrl": "/hollow-knight-silksong.html", "cover": "/hollow-knight-silksong.svg" }
+  { "name": "Hollow Knight Silksong", "playUrl": "/hollow-knight-silksong.html", "cover": "/hollow-knight-silksong.svg" },
+  { "name": "The Binding of Isaac: Repentance", "playUrl": "/tboi.html", "cover": "/tboi.svg" }
 ]
