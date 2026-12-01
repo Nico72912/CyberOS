@@ -1,7 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-  <base href="https://jsdelivr.net">
   <meta charset="utf-8">
   <title>Plants vs. Zombies 2: Gardendless</title>
   <meta name="viewport" content="width=device-width,user-scalable=no,initial-scale=1,minimum-scale=1,maximum-scale=1,minimal-ui=true">
@@ -17,151 +16,126 @@
   <meta name="360-fullscreen" content="true">
   <meta name="x5-page-mode" content="app">
 
-  <link rel="stylesheet" type="text/css" href="style.css">
+  <link rel="stylesheet" type="text/css" href="https://jsdelivr.net">
 
-  <script>
-    (function () {
-      const CDN_BASE = "https://jsdelivr.net";
-
-      // 1. Puente para Web Workers desde origen cruzado (evita bloqueo CORS en Cocos/Wasm)
-      const OriginalWorker = window.Worker;
-      window.Worker = function (scriptURL, options) {
-        let urlStr = scriptURL instanceof URL ? scriptURL.href : String(scriptURL);
-        if (!urlStr.startsWith("blob:") && !urlStr.startsWith("data:")) {
-          const fullUrl = new URL(urlStr, CDN_BASE).href;
-          const loaderCode = `importScripts(${JSON.stringify(fullUrl)});`;
-          const blob = new Blob([loaderCode], { type: "application/javascript" });
-          return new OriginalWorker(URL.createObjectURL(blob), options);
-        }
-        return new OriginalWorker(scriptURL, options);
-      };
-      window.Worker.prototype = OriginalWorker.prototype;
-
-      // 2. Sistema de archivos virtual en localStorage con respuesta en ArrayBuffer
-      const encoder = new TextEncoder();
-      const FS_PREFIX = "pvz2_ge_vfs_";
-
-      function getVfsPath(args) {
-        return FS_PREFIX + (args && args.path ? args.path : "default");
-      }
-
-      const tauriInvoke = async (cmd, args = {}) => {
-        switch (cmd) {
-          case "plugin:fs|exists": {
-            return localStorage.getItem(getVfsPath(args)) !== null;
-          }
-          case "plugin:fs|read_text_file":
-          case "plugin:fs|read_file": {
-            const raw = localStorage.getItem(getVfsPath(args));
-            const content = raw !== null ? raw : "{}";
-            return encoder.encode(content).buffer;
-          }
-          case "plugin:fs|write_text_file":
-          case "plugin:fs|write_file": {
-            let textData = "";
-            if (typeof args.data === "string") {
-              textData = args.data;
-            } else if (args.data instanceof Uint8Array || Array.isArray(args.data)) {
-              textData = new TextDecoder().decode(new Uint8Array(args.data));
-            }
-            localStorage.setItem(getVfsPath(args), textData);
-            return null;
-          }
-          case "plugin:fs|mkdir":
-          case "plugin:fs|create":
-          case "plugin:fs|remove": {
-            if (cmd === "plugin:fs|remove") {
-              localStorage.removeItem(getVfsPath(args));
-            }
-            return null;
-          }
-          case "plugin:fs|rename": {
-            const oldKey = FS_PREFIX + (args.oldPath || "");
-            const newKey = FS_PREFIX + (args.newPath || "");
-            const val = localStorage.getItem(oldKey);
-            if (val !== null) {
-              localStorage.setItem(newKey, val);
-              localStorage.removeItem(oldKey);
-            }
-            return null;
-          }
-          case "plugin:fs|read_dir": {
-            return [];
-          }
-          case "plugin:fs|stat":
-          case "plugin:fs|lstat": {
-            const exists = localStorage.getItem(getVfsPath(args)) !== null;
-            return {
-              isFile: exists,
-              isDirectory: !exists,
-              isSymlink: false,
-              size: exists ? localStorage.getItem(getVfsPath(args)).length : 0,
-              mtime: Date.now(),
-              atime: Date.now(),
-              birthtime: Date.now()
-            };
-          }
-          case "plugin:path|resolve_directory":
-          case "plugin:path|join": {
-            return Array.isArray(args.paths) ? args.paths.join("/") : (args.path || "/");
-          }
-          case "plugin:app|version":
-            return "0.16.31";
-          case "plugin:app|name":
-            return "PvZ2_Gardendless";
-          case "plugin:os|platform":
-            return "windows";
-          default:
-            return null;
-        }
-      };
-
-      const callbacks = new Map();
-      let cbId = 1;
-
-      window.__TAURI_INTERNALS__ = {
-        invoke: tauriInvoke,
-        transformCallback: (callback, once = false) => {
-          const id = cbId++;
-          callbacks.set(id, { callback, once });
-          return id;
-        },
-        unregisterCallback: (id) => callbacks.delete(id),
-        runCallback: (id, data) => {
-          const entry = callbacks.get(id);
-          if (entry) {
-            if (entry.once) callbacks.delete(id);
-            entry.callback(data);
-          }
-        },
-        convertFileSrc: (filePath) => new URL(filePath, CDN_BASE).href,
-        metadata: {
-          currentWindow: { label: "main" },
-          currentWebview: { label: "main" }
-        }
-      };
-
-      window.__TAURI__ = {
-        core: { invoke: tauriInvoke },
-        fs: {},
-        path: {}
-      };
-    })();
-  </script>
-
-  <script type="module" crossorigin="" src="assets/game-jApQwukZ.js"></script>
-  <link rel="modulepreload" crossorigin="" href="assets/rolldown-runtime-XKyaHtl9.js">
-  <link rel="modulepreload" crossorigin="" href="assets/cloud-json-CLQ3rLE_.js">
+  <style>
+    #debug-console {
+      position: fixed; top: 10px; left: 10px; right: 10px; max-height: 45vh;
+      overflow-y: auto; background: rgba(0,0,0,0.85); color: #ff6b6b;
+      font-family: monospace; font-size: 12px; padding: 10px; z-index: 99999;
+      border: 1px solid #ff6b6b; border-radius: 6px; display: none; white-space: pre-wrap;
+    }
+  </style>
 </head>
 <body>
+  <div id="debug-console"></div>
   <div id="GameDiv" cc_exact_fit_screen="true">
     <div id="Cocos3dGameContainer">
       <canvas id="GameCanvas" tabindex="99"></canvas>
     </div>
   </div>
 
-  <script src="src/polyfills.bundle.js" charset="utf-8"></script>
-  <script src="src/system.bundle.js" charset="utf-8"></script>
-  <script src="src/import-map.json" type="systemjs-importmap" charset="utf-8"></script>
+  <script>
+    (function () {
+      const CDN = "https://jsdelivr.net";
+      const ORIGIN = window.location.origin + "/";
+      const dbg = document.getElementById("debug-console");
+
+      function logErr(msg) {
+        dbg.style.display = "block";
+        dbg.textContent += "[ERROR] " + msg + "\n";
+        console.error(msg);
+      }
+
+      window.addEventListener("error", (e) => logErr(e.message + " (" + e.filename + ":" + e.lineno + ")"));
+      window.addEventListener("unhandledrejection", (e) => logErr("Promesa: " + (e.reason && e.reason.stack ? e.reason.stack : e.reason)));
+
+      function rewriteUrl(url) {
+        if (typeof url !== "string") return url;
+        if (url.startsWith("blob:") || url.startsWith("data:") || url.startsWith("https://jsdelivr.net")) return url;
+        if (url.startsWith(ORIGIN)) {
+          return CDN + url.slice(ORIGIN.length);
+        }
+        if (url.startsWith("/")) {
+          return CDN + url.slice(1);
+        }
+        if (!url.startsWith("http://") && !url.startsWith("https://")) {
+          return CDN + url.replace(/^\.\//, "");
+        }
+        return url;
+      }
+
+      // Redirigir fetch hacia jsDelivr
+      const origFetch = window.fetch;
+      window.fetch = function (resource, init) {
+        if (typeof resource === "string") {
+          resource = rewriteUrl(resource);
+        } else if (resource instanceof Request) {
+          resource = new Request(rewriteUrl(resource.url), resource);
+        }
+        return origFetch.call(this, resource, init);
+      };
+
+      // Redirigir XMLHttpRequest hacia jsDelivr
+      const origOpen = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+        return origOpen.call(this, method, rewriteUrl(url), ...rest);
+      };
+
+      // Redirigir Web Workers hacia jsDelivr
+      const OrigWorker = window.Worker;
+      window.Worker = function (scriptURL, options) {
+        let u = rewriteUrl(scriptURL instanceof URL ? scriptURL.href : String(scriptURL));
+        if (!u.startsWith("blob:") && !u.startsWith("data:")) {
+          const blob = new Blob([`importScripts(${JSON.stringify(u)});`], { type: "application/javascript" });
+          return new OrigWorker(URL.createObjectURL(blob), options);
+        }
+        return new OrigWorker(u, options);
+      };
+      window.Worker.prototype = OrigWorker.prototype;
+
+      // Emulador de Tauri en español/navegador
+      const encoder = new TextEncoder();
+      const FS_PREFIX = "pvz2_ge_vfs_";
+      const tauriInvoke = async (cmd, args = {}) => {
+        const key = FS_PREFIX + (args && args.path ? args.path : "default");
+        if (cmd === "plugin:fs|exists") return localStorage.getItem(key) !== null;
+        if (cmd === "plugin:fs|read_text_file" || cmd === "plugin:fs|read_file") {
+          return encoder.encode(localStorage.getItem(key) || "{}").buffer;
+        }
+        if (cmd === "plugin:fs|write_text_file" || cmd === "plugin:fs|write_file") {
+          const txt = typeof args.data === "string" ? args.data : new TextDecoder().decode(new Uint8Array(args.data || []));
+          localStorage.setItem(key, txt);
+          return null;
+        }
+        if (cmd === "plugin:fs|read_dir") return [];
+        if (cmd === "plugin:fs|stat" || cmd === "plugin:fs|lstat") {
+          const ex = localStorage.getItem(key) !== null;
+          return { isFile: ex, isDirectory: !ex, isSymlink: false, size: ex ? localStorage.getItem(key).length : 0 };
+        }
+        if (cmd === "plugin:path|resolve_directory" || cmd === "plugin:path|join") {
+          return Array.isArray(args.paths) ? args.paths.join("/") : (args.path || "/");
+        }
+        if (cmd === "plugin:app|version") return "0.16.31";
+        if (cmd === "plugin:app|name") return "PvZ2_Gardendless";
+        if (cmd === "plugin:os|platform") return "windows";
+        return null;
+      };
+
+      window.__TAURI_INTERNALS__ = {
+        invoke: tauriInvoke,
+        transformCallback: () => 0,
+        unregisterCallback: () => {},
+        convertFileSrc: (p) => rewriteUrl(p),
+        metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main" } }
+      };
+      window.__TAURI__ = { core: { invoke: tauriInvoke }, fs: {}, path: {} };
+    })();
+  </script>
+
+  <script type="module" crossorigin src="https://jsdelivr.netassets/game-jApQwukZ.js"></script>
+  <script src="https://jsdelivr.netsrc/polyfills.bundle.js" charset="utf-8"></script>
+  <script src="https://jsdelivr.netsrc/system.bundle.js" charset="utf-8"></script>
+  <script src="https://jsdelivr.netsrc/import-map.json" type="systemjs-importmap" charset="utf-8"></script>
 </body>
 </html>
