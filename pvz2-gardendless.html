@@ -26,7 +26,7 @@
 </head>
 <body>
   <div id="debug-console"></div>
-  <div id="cy-status" style="position:fixed;left:8px;bottom:8px;z-index:99998;font:12px monospace;color:#9fe;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:6px;pointer-events:none">Iniciando…</div>
+  <div id="cy-status" style="position:fixed;left:8px;bottom:8px;z-index:99998;font:12px monospace;color:#9fe;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:6px;pointer-events:none">v5 · Iniciando…</div>
   <div id="GameDiv" cc_exact_fit_screen="true">
     <div id="Cocos3dGameContainer">
       <canvas id="GameCanvas" tabindex="99"></canvas>
@@ -68,7 +68,7 @@
       }
 
       var nReq = 0, nDone = 0, nFail = 0, bytes = 0, st = document.getElementById("cy-status"), t0 = Date.now();
-      function upd() { st.textContent = "Cargando… " + nDone + "/" + nReq + " archivos · " + (bytes / 1048576).toFixed(1) + " MB · " + Math.round((Date.now() - t0) / 1000) + " s" + (nFail ? " · " + nFail + " fallos" : ""); }
+      function upd() { st.textContent = "v5 · Cargando… " + nDone + "/" + nReq + " archivos · " + (bytes / 1048576).toFixed(1) + " MB · " + Math.round((Date.now() - t0) / 1000) + " s" + (nFail ? " · " + nFail + " fallos" : ""); }
       setInterval(upd, 1000);
       // Vite pide los módulos con rutas absolutas ("/assets/x.js"): sin esto apuntarían a la raíz de la CDN.
       function fixAbs(v) {
