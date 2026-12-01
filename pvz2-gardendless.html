@@ -44,7 +44,18 @@
         console.error(msg);
       }
       window.addEventListener("error", function (e) { logErr(e.message + " (" + e.filename + ":" + e.lineno + ")"); });
-      window.addEventListener("unhandledrejection", function (e) { logErr("Promesa: " + (e.reason && e.reason.stack ? e.reason.stack : e.reason)); });
+      window.addEventListener("unhandledrejection", function (e) {
+        var msg = String(e.reason && e.reason.message ? e.reason.message : e.reason);
+        logErr("Promesa: " + (e.reason && e.reason.stack ? e.reason.stack : e.reason));
+        // Diagnóstico: si falla un módulo, comprueba qué responde la CDN (y otras dos réplicas de jsDelivr).
+        var m = msg.match(/https:\/\/cdn\.jsdelivr\.net\/gh\/[^\s]+\.js/);
+        if (m) {
+          [m[0], m[0].replace("cdn.jsdelivr.net", "fastly.jsdelivr.net"), m[0].replace("cdn.jsdelivr.net", "gcore.jsdelivr.net")].forEach(function (u) {
+            fetch(u, { cache: "no-store" }).then(function (r) { logErr("  " + u.split("/")[2] + " → HTTP " + r.status + " " + (r.headers.get("content-type") || "")); })
+              .catch(function (er) { logErr("  " + u.split("/")[2] + " → " + er.message); });
+          });
+        }
+      });
 
       // Cualquier ruta relativa o de esta web se pide a jsDelivr.
       function rewriteUrl(url) {
