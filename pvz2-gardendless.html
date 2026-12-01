@@ -91,16 +91,5 @@
   <script src="src/system.bundle.js" charset="utf-8"></script>
   <script src="src/import-map.json" type="systemjs-importmap" charset="utf-8"></script>
 
-  <script>
-    window.addEventListener("load", function () {
-      if (window.System) {
-        System.import("index.js").catch(function (err) {
-          var d = document.getElementById("debug-console");
-          d.style.display = "block";
-          d.textContent += "[ERROR] " + (err && err.stack ? err.stack : err) + "\n";
-        });
-      }
-    });
-  </script>
 </body>
 </html>
