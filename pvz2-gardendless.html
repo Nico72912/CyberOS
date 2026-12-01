@@ -80,42 +80,7 @@
       };
       window.Worker.prototype = OrigWorker.prototype;
 
-      // Emulación mínima de Tauri (el juego está pensado para la app de escritorio): guarda en localStorage.
-      var encoder = new TextEncoder();
-      var FS_PREFIX = "pvz2_ge_vfs_";
-      var tauriInvoke = async function (cmd, args) {
-        args = args || {};
-        var key = FS_PREFIX + (args.path ? args.path : "default");
-        if (cmd === "plugin:fs|exists") return localStorage.getItem(key) !== null;
-        if (cmd === "plugin:fs|read_text_file" || cmd === "plugin:fs|read_file") {
-          return encoder.encode(localStorage.getItem(key) || "{}").buffer;
-        }
-        if (cmd === "plugin:fs|write_text_file" || cmd === "plugin:fs|write_file") {
-          var txt = typeof args.data === "string" ? args.data : new TextDecoder().decode(new Uint8Array(args.data || []));
-          try { localStorage.setItem(key, txt); } catch (e) { logErr("No se pudo guardar: " + e.message); }
-          return null;
-        }
-        if (cmd === "plugin:fs|read_dir") return [];
-        if (cmd === "plugin:fs|stat" || cmd === "plugin:fs|lstat") {
-          var ex = localStorage.getItem(key) !== null;
-          return { isFile: ex, isDirectory: !ex, isSymlink: false, size: ex ? localStorage.getItem(key).length : 0 };
-        }
-        if (cmd === "plugin:path|resolve_directory" || cmd === "plugin:path|join") {
-          return Array.isArray(args.paths) ? args.paths.join("/") : (args.path || "/");
-        }
-        if (cmd === "plugin:app|version") return "0.16.31";
-        if (cmd === "plugin:app|name") return "PvZ2_Gardendless";
-        if (cmd === "plugin:os|platform") return "windows";
-        return null;
-      };
-      window.__TAURI_INTERNALS__ = {
-        invoke: tauriInvoke,
-        transformCallback: function () { return 0; },
-        unregisterCallback: function () {},
-        convertFileSrc: function (p) { return rewriteUrl(p); },
-        metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main" } }
-      };
-      window.__TAURI__ = { core: { invoke: tauriInvoke }, fs: {}, path: {} };
+      // Sin emulación de Tauri: el juego arranca en modo web (guarda en el navegador).
     })();
   </script>
 
