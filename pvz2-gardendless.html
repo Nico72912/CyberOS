@@ -26,7 +26,7 @@
 </head>
 <body>
   <div id="debug-console"></div>
-  <div id="cy-status" style="position:fixed;left:8px;bottom:8px;z-index:99998;font:12px monospace;color:#9fe;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:6px;pointer-events:none">v5 · Iniciando…</div>
+  <div id="cy-status" style="position:fixed;left:8px;bottom:8px;z-index:99998;font:12px monospace;color:#9fe;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:6px;pointer-events:none">v6 · Iniciando…</div>
   <div id="GameDiv" cc_exact_fit_screen="true">
     <div id="Cocos3dGameContainer">
       <canvas id="GameCanvas" tabindex="99"></canvas>
@@ -39,6 +39,8 @@
       var ORIGIN = window.location.origin + "/";
       var dbg = document.getElementById("debug-console");
 
+      function note(msg) { dbg.style.display = "block"; dbg.style.color = "#9fe"; dbg.style.borderColor = "#9fe"; dbg.textContent += msg + "\n"; dbg.scrollTop = dbg.scrollHeight; }
+      ["log", "warn", "info"].forEach(function (k) { var o = console[k]; console[k] = function () { try { note("[" + k + "] " + Array.prototype.slice.call(arguments).map(function (a) { return typeof a === "string" ? a : (a && a.message) || JSON.stringify(a); }).join(" ").slice(0, 300)); } catch (_) {} return o.apply(console, arguments); }; });
       function logErr(msg) {
         dbg.style.display = "block";
         dbg.textContent += "[ERROR] " + msg + "\n";
@@ -68,7 +70,7 @@
       }
 
       var nReq = 0, nDone = 0, nFail = 0, bytes = 0, st = document.getElementById("cy-status"), t0 = Date.now();
-      function upd() { st.textContent = "v5 · Cargando… " + nDone + "/" + nReq + " archivos · " + (bytes / 1048576).toFixed(1) + " MB · " + Math.round((Date.now() - t0) / 1000) + " s" + (nFail ? " · " + nFail + " fallos" : ""); }
+      function upd() { st.textContent = "v6 · Cargando… " + nDone + "/" + nReq + " archivos · " + (bytes / 1048576).toFixed(1) + " MB · " + Math.round((Date.now() - t0) / 1000) + " s" + (nFail ? " · " + nFail + " fallos" : ""); }
       setInterval(upd, 1000);
       // Vite pide los módulos con rutas absolutas ("/assets/x.js"): sin esto apuntarían a la raíz de la CDN.
       function fixAbs(v) {
@@ -91,7 +93,7 @@
       window.fetch = function (resource, init) {
         if (typeof resource === "string") resource = rewriteUrl(resource);
         else if (resource instanceof Request) resource = new Request(rewriteUrl(resource.url), resource);
-        nReq++;
+        nReq++; note("fetch " + (resource.url || resource));
         return origFetch.call(this, resource, init).then(function (r) {
           nDone++; var l = +r.headers.get("content-length"); if (l) bytes += l;
           if (!r.ok) { nFail++; logErr("HTTP " + r.status + " " + r.url); } return r;
@@ -100,7 +102,7 @@
 
       var origOpen = XMLHttpRequest.prototype.open;
       XMLHttpRequest.prototype.open = function (method, url) {
-        nReq++; var xx = this; xx.addEventListener("loadend", function () { nDone++; if (xx.status >= 400 || !xx.status) { nFail++; logErr("XHR " + xx.status + " " + url); } else { try { var rr = xx.response; bytes += (rr && (rr.byteLength || rr.size)) || (typeof rr === "string" ? rr.length : 0); } catch (_) {} } });
+        note("xhr " + url); nReq++; var xx = this; xx.addEventListener("loadend", function () { nDone++; if (xx.status >= 400 || !xx.status) { nFail++; logErr("XHR " + xx.status + " " + url); } else { try { var rr = xx.response; bytes += (rr && (rr.byteLength || rr.size)) || (typeof rr === "string" ? rr.length : 0); } catch (_) {} } });
         var rest = Array.prototype.slice.call(arguments, 2);
         return origOpen.apply(this, [method, rewriteUrl(String(url))].concat(rest));
       };
