@@ -63,7 +63,7 @@
         if (typeof url !== "string") return url;
         if (/^(blob:|data:)/.test(url) || url.indexOf(CDN) === 0) return url;
         if (url.indexOf(ORIGIN) === 0) return CDN + url.slice(ORIGIN.length);
-        if (/^https?:\/\//.test(url)) return url;
+        if (/^https?:\/\//.test(url)) return fixAbs(url);
         return CDN + url.replace(/^\.?\//, "");
       }
 
@@ -71,7 +71,13 @@
       function upd() { st.textContent = "Cargando… " + nDone + "/" + nReq + " archivos · " + (bytes / 1048576).toFixed(1) + " MB · " + Math.round((Date.now() - t0) / 1000) + " s" + (nFail ? " · " + nFail + " fallos" : ""); }
       setInterval(upd, 1000);
       // Vite pide los módulos con rutas absolutas ("/assets/x.js"): sin esto apuntarían a la raíz de la CDN.
-      function fixAbs(v) { return (typeof v === "string" && v.charAt(0) === "/" && v.charAt(1) !== "/") ? CDN + v.slice(1) : v; }
+      function fixAbs(v) {
+        if (typeof v !== "string") return v;
+        if (v.charAt(0) === "/" && v.charAt(1) !== "/") return CDN + v.slice(1);
+        var R = "https://cdn.jsdelivr.net/";
+        if (v.indexOf(R) === 0 && !/^(gh|npm|combine|g)\//.test(v.slice(R.length))) return CDN + v.slice(R.length);
+        return v;
+      }
       [[HTMLLinkElement, "href"], [HTMLScriptElement, "src"]].forEach(function (pr) {
         var d = Object.getOwnPropertyDescriptor(pr[0].prototype, pr[1]);
         if (d && d.set) Object.defineProperty(pr[0].prototype, pr[1], { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) { d.set.call(this, fixAbs(v)); } });
