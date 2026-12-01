@@ -26,6 +26,7 @@
 </head>
 <body>
   <div id="debug-console"></div>
+  <div id="cy-status" style="position:fixed;left:8px;bottom:8px;z-index:99998;font:12px monospace;color:#9fe;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:6px;pointer-events:none">Iniciando…</div>
   <div id="GameDiv" cc_exact_fit_screen="true">
     <div id="Cocos3dGameContainer">
       <canvas id="GameCanvas" tabindex="99"></canvas>
@@ -43,7 +44,7 @@
         dbg.textContent += "[ERROR] " + msg + "\n";
         console.error(msg);
       }
-      window.addEventListener("error", function (e) { logErr(e.message + " (" + e.filename + ":" + e.lineno + ")"); });
+      window.addEventListener("error", function (e) { if (!e.message) { logErr("No se pudo cargar: " + (e.target && (e.target.src || e.target.href))); return; } logErr(e.message + " (" + e.filename + ":" + e.lineno + ")"); }, true);
       window.addEventListener("unhandledrejection", function (e) {
         var msg = String(e.reason && e.reason.message ? e.reason.message : e.reason);
         logErr("Promesa: " + (e.reason && e.reason.stack ? e.reason.stack : e.reason));
@@ -66,15 +67,23 @@
         return CDN + url.replace(/^\.?\//, "");
       }
 
+      var nReq = 0, nDone = 0, nFail = 0, bytes = 0, st = document.getElementById("cy-status"), t0 = Date.now();
+      function upd() { st.textContent = "Cargando… " + nDone + "/" + nReq + " archivos · " + (bytes / 1048576).toFixed(1) + " MB · " + Math.round((Date.now() - t0) / 1000) + " s" + (nFail ? " · " + nFail + " fallos" : ""); }
+      setInterval(upd, 1000);
       var origFetch = window.fetch;
       window.fetch = function (resource, init) {
         if (typeof resource === "string") resource = rewriteUrl(resource);
         else if (resource instanceof Request) resource = new Request(rewriteUrl(resource.url), resource);
-        return origFetch.call(this, resource, init);
+        nReq++;
+        return origFetch.call(this, resource, init).then(function (r) {
+          nDone++; var l = +r.headers.get("content-length"); if (l) bytes += l;
+          if (!r.ok) { nFail++; logErr("HTTP " + r.status + " " + r.url); } return r;
+        }, function (er) { nFail++; logErr("Red: " + (resource.url || resource) + " → " + er.message); throw er; });
       };
 
       var origOpen = XMLHttpRequest.prototype.open;
       XMLHttpRequest.prototype.open = function (method, url) {
+        nReq++; var xx = this; xx.addEventListener("loadend", function () { nDone++; if (xx.status >= 400 || !xx.status) { nFail++; logErr("XHR " + xx.status + " " + url); } else bytes += (xx.response && (xx.response.byteLength || xx.response.size || (xx.responseText || "").length)) || 0; });
         var rest = Array.prototype.slice.call(arguments, 2);
         return origOpen.apply(this, [method, rewriteUrl(String(url))].concat(rest));
       };
