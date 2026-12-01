@@ -3009,7 +3009,7 @@ document.addEventListener('selectstart', e => e.preventDefault());
             // Botón "Reportar" en el visor del juego (se recrea si falta)
             var lastGame='';
             var ensureReportBtn=function(){
-              var bar=w.document.querySelector('#viewer .viewer-actions');
+              var bar=w.document.querySelector('#viewer .viewer-actions')||w.document.getElementById('viewer');
               if(!bar||w.document.getElementById('reportBtn')) return;
               var rb=w.document.createElement('button'); rb.className='viewer-btn'; rb.id='reportBtn'; rb.textContent='⚠ Reportar';
               rb.title='Avisar al administrador de que este juego no funciona';
@@ -3021,14 +3021,14 @@ document.addEventListener('selectstart', e => e.preventDefault());
                 rb.disabled=true; rb.textContent='Enviando…';
                 cur().then(function(S){
                   var me=who(S); if(!me) throw {code:'no-user'};
-                  return S.db.collection('reports').doc(me.uid+'_'+slug(name)).set({uid:me.uid,username:me.username,game:name.slice(0,100),ts:firebase_ts(S)});
+                  return S.db.collection('reports').doc(me.uid+'_'+slug(name)).set({uid:me.uid,username:me.username,game:name.slice(0,80),ts:firebase_ts(S)});
                 }).then(function(){ rb.textContent='Reportado ✓'; reset(); }).catch(function(e){
                   var c=e&&e.code||'';
-                  rb.textContent = c==='no-user' ? 'Inicia sesión' : /permission/.test(c) ? 'Ya reportado' : 'Error, reintenta';
+                  rb.textContent = c==='no-user' ? 'Inicia sesión' : /permission/.test(c) ? 'Ya reportado' : 'Error: '+String(c||e&&e.message||'?').slice(0,24);
                   reset();
                 });
               };
-              bar.insertBefore(rb,bar.lastElementChild);
+              if(bar.id==='viewer'){ rb.style.cssText='position:absolute;top:8px;right:8px;z-index:99999'; bar.appendChild(rb); } else bar.insertBefore(rb,bar.lastElementChild);
             };
             ensureReportBtn(); setInterval(ensureReportBtn,1000);
             // Registro de juegos abiertos (para las estadísticas del panel)
