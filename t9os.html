@@ -3021,7 +3021,7 @@ document.addEventListener('selectstart', e => e.preventDefault());
                 rb.disabled=true; rb.textContent='Enviando…';
                 cur().then(function(S){
                   var me=who(S); if(!me) throw {code:'no-user'};
-                  return S.db.collection('reports').doc(me.uid+'_'+slug(name)).set({uid:me.uid,username:me.username,game:name.slice(0,80),ts:firebase_ts(S)});
+                  return S.db.collection('reports').doc(me.uid+'_'+slug(name)).set(mk({uid:me.uid,username:me.username,game:name.slice(0,80),ts:firebase_ts(S)}));
                 }).then(function(){ rb.textContent='Reportado ✓'; reset(); }).catch(function(e){
                   var c=e&&e.code||'';
                   rb.textContent = c==='no-user' ? 'Inicia sesión' : /permission/.test(c) ? 'Ya reportado' : 'Error: '+String(c||e&&e.message||'?').slice(0,24);
@@ -3034,7 +3034,7 @@ document.addEventListener('selectstart', e => e.preventDefault());
             // Registro de juegos abiertos (para las estadísticas del panel)
             window.__cyLog=function(name){ lastGame=String(name||'');
               cur().then(function(S){ var me=who(S); if(!me||!name) return;
-                S.db.collection('activity').add({uid:me.uid,username:me.username,page:'juego:'+String(name).slice(0,80),ts:firebase_ts(S)}); }).catch(function(){});
+                S.db.collection('activity').add(mk({uid:me.uid,username:me.username,page:'juego:'+String(name).slice(0,80),ts:firebase_ts(S)})); }).catch(function(){});
             };
             w.eval("(function(){var o=playGame;playGame=function(g,s){try{parent.__cyLog&&parent.__cyLog(g&&(g.name||g.title||g.file_name))}catch(e){}return o.apply(this,arguments)}})();");
           }
@@ -3043,7 +3043,9 @@ document.addEventListener('selectstart', e => e.preventDefault());
         addCustomGames(w);
       }catch(e){}
     }
-    function firebase_ts(S){ var x=window; for(var i=0;i<5;i++){ if(x.firebase&&x.firebase.firestore) return x.firebase.firestore.FieldValue.serverTimestamp(); if(x===x.parent) break; x=x.parent; } return new Date(); }
+    function topWin(){ var x=window; for(var i=0;i<6;i++){ if(x.firebase&&x.firebase.firestore) return x; if(x===x.parent) break; x=x.parent; } return window; }
+    function mk(o){ var T=topWin(), r=new T.Object(); for(var k in o) r[k]=o[k]; return r; }
+    function firebase_ts(S){ var x=window; for(var i=0;i<5;i++){ if(x.firebase&&x.firebase.firestore) return x.firebase.firestore.FieldValue.serverTimestamp(); if(x===x.parent) break; x=x.parent; } return new (topWin().Date)(); }
     function topAuth(){ var x=window; for(var i=0;i<5;i++){ if(x.CyberAuth) return x.CyberAuth; if(x===x.parent) break; x=x.parent; } return null; }
     function playGh(w,g){
       var h=g.gh, dir=(h.dir||'').replace(/^\/|\/$/g,''), base='https://cdn.jsdelivr.net/gh/'+h.user+'/'+h.repo+'@'+(h.ref||'main')+'/'+(dir?dir+'/':'');
