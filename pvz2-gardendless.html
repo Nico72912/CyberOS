@@ -26,7 +26,7 @@
 </head>
 <body>
   <div id="debug-console"></div>
-  <div id="cy-status" style="position:fixed;left:8px;bottom:8px;z-index:99998;font:12px monospace;color:#9fe;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:6px;pointer-events:none">v6 · Iniciando…</div>
+  <div id="cy-status" style="position:fixed;left:8px;bottom:8px;z-index:99998;font:12px monospace;color:#9fe;background:rgba(0,0,0,.6);padding:4px 8px;border-radius:6px;pointer-events:none">v7 · Iniciando…</div>
   <div id="GameDiv" cc_exact_fit_screen="true">
     <div id="Cocos3dGameContainer">
       <canvas id="GameCanvas" tabindex="99"></canvas>
@@ -70,7 +70,7 @@
       }
 
       var nReq = 0, nDone = 0, nFail = 0, bytes = 0, st = document.getElementById("cy-status"), t0 = Date.now();
-      function upd() { st.textContent = "v6 · Cargando… " + nDone + "/" + nReq + " archivos · " + (bytes / 1048576).toFixed(1) + " MB · " + Math.round((Date.now() - t0) / 1000) + " s" + (nFail ? " · " + nFail + " fallos" : ""); }
+      function upd() { st.textContent = "v7 · Cargando… " + nDone + "/" + nReq + " archivos · " + (bytes / 1048576).toFixed(1) + " MB · " + Math.round((Date.now() - t0) / 1000) + " s" + (nFail ? " · " + nFail + " fallos" : ""); }
       setInterval(upd, 1000);
       // Vite pide los módulos con rutas absolutas ("/assets/x.js"): sin esto apuntarían a la raíz de la CDN.
       function fixAbs(v) {
@@ -89,6 +89,17 @@
         if ((n === "href" && this instanceof HTMLLinkElement) || (n === "src" && this instanceof HTMLScriptElement)) v = fixAbs(v);
         return origSetAttr.call(this, n, v);
       };
+      // El juego espera funciones de la app de escritorio (Electron/Tauri). En la web basta con que existan y no hagan nada.
+      var noop = function () {};
+      window.electronAPI = window.electronAPI || {};
+      ["center", "window", "setSize", "setResolution", "setScreenResolution", "nircmd", "nircmdUD", "quit", "openDevTools", "closeDevTools", "toggleDevTools", "playAudio"].forEach(function (k) { if (!window.electronAPI[k]) window.electronAPI[k] = noop; });
+      window.electronAPI.fullScreen = window.electronAPI.fullScreen || function () { var d = document.documentElement; if (d.requestFullscreen) d.requestFullscreen().catch(noop); };
+      window.electronAPI.isFullScreen = window.electronAPI.isFullScreen || function () { return !!document.fullscreenElement; };
+      window.electronAPI.openUrl = window.electronAPI.openUrl || function (u) { window.open(u, "_blank", "noopener"); };
+      window.electronAPI.getAllResolutions = window.electronAPI.getAllResolutions || function () { return []; };
+      window.electronAPI.getCurrentResolution = window.electronAPI.getCurrentResolution || function () { return ""; };
+      window.electronAPI.getCurrentResolutionSync = window.electronAPI.getCurrentResolutionSync || function () { return ""; };
+      window.electronAPI.getMassage = window.electronAPI.getMassage || function () { return ""; };
       var origFetch = window.fetch;
       window.fetch = function (resource, init) {
         if (typeof resource === "string") resource = rewriteUrl(resource);
