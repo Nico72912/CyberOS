@@ -70,6 +70,17 @@
       var nReq = 0, nDone = 0, nFail = 0, bytes = 0, st = document.getElementById("cy-status"), t0 = Date.now();
       function upd() { st.textContent = "Cargando… " + nDone + "/" + nReq + " archivos · " + (bytes / 1048576).toFixed(1) + " MB · " + Math.round((Date.now() - t0) / 1000) + " s" + (nFail ? " · " + nFail + " fallos" : ""); }
       setInterval(upd, 1000);
+      // Vite pide los módulos con rutas absolutas ("/assets/x.js"): sin esto apuntarían a la raíz de la CDN.
+      function fixAbs(v) { return (typeof v === "string" && v.charAt(0) === "/" && v.charAt(1) !== "/") ? CDN + v.slice(1) : v; }
+      [[HTMLLinkElement, "href"], [HTMLScriptElement, "src"]].forEach(function (pr) {
+        var d = Object.getOwnPropertyDescriptor(pr[0].prototype, pr[1]);
+        if (d && d.set) Object.defineProperty(pr[0].prototype, pr[1], { configurable: true, enumerable: d.enumerable, get: d.get, set: function (v) { d.set.call(this, fixAbs(v)); } });
+      });
+      var origSetAttr = Element.prototype.setAttribute;
+      Element.prototype.setAttribute = function (n, v) {
+        if ((n === "href" && this instanceof HTMLLinkElement) || (n === "src" && this instanceof HTMLScriptElement)) v = fixAbs(v);
+        return origSetAttr.call(this, n, v);
+      };
       var origFetch = window.fetch;
       window.fetch = function (resource, init) {
         if (typeof resource === "string") resource = rewriteUrl(resource);
@@ -83,7 +94,7 @@
 
       var origOpen = XMLHttpRequest.prototype.open;
       XMLHttpRequest.prototype.open = function (method, url) {
-        nReq++; var xx = this; xx.addEventListener("loadend", function () { nDone++; if (xx.status >= 400 || !xx.status) { nFail++; logErr("XHR " + xx.status + " " + url); } else bytes += (xx.response && (xx.response.byteLength || xx.response.size || (xx.responseText || "").length)) || 0; });
+        nReq++; var xx = this; xx.addEventListener("loadend", function () { nDone++; if (xx.status >= 400 || !xx.status) { nFail++; logErr("XHR " + xx.status + " " + url); } else { try { var rr = xx.response; bytes += (rr && (rr.byteLength || rr.size)) || (typeof rr === "string" ? rr.length : 0); } catch (_) {} } });
         var rest = Array.prototype.slice.call(arguments, 2);
         return origOpen.apply(this, [method, rewriteUrl(String(url))].concat(rest));
       };
