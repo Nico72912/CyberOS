@@ -2,23 +2,20 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
+  <!-- Los archivos del juego están en el repo público Nico72912/pvz2-web y se sirven con jsDelivr. -->
+  <base href="https://cdn.jsdelivr.net/gh/Nico72912/pvz2-web@main/">
   <title>Plants vs. Zombies 2: Gardendless</title>
   <meta name="viewport" content="width=device-width,user-scalable=no,initial-scale=1,minimum-scale=1,maximum-scale=1,minimal-ui=true">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="format-detection" content="telephone=no">
-  <meta name="renderer" content="webkit">
-  <meta name="force-rendering" content="webkit">
-  <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
   <meta name="msapplication-tap-highlight" content="no">
   <meta name="full-screen" content="yes">
-  <meta name="x5-fullscreen" content="true">
-  <meta name="360-fullscreen" content="true">
-  <meta name="x5-page-mode" content="app">
 
-  <link rel="stylesheet" type="text/css" href="https://jsdelivr.net">
+  <link rel="stylesheet" type="text/css" href="style.css">
 
   <style>
+    html, body { background: #000; }
     #debug-console {
       position: fixed; top: 10px; left: 10px; right: 10px; max-height: 45vh;
       overflow-y: auto; background: rgba(0,0,0,0.88); color: #ff6b6b;
@@ -37,68 +34,70 @@
 
   <script>
     (function () {
-      const CDN = "https://jsdelivr.net";
-      const ORIGIN = window.location.origin + "/";
-      const dbg = document.getElementById("debug-console");
+      var CDN = "https://cdn.jsdelivr.net/gh/Nico72912/pvz2-web@main/";
+      var ORIGIN = window.location.origin + "/";
+      var dbg = document.getElementById("debug-console");
 
       function logErr(msg) {
         dbg.style.display = "block";
         dbg.textContent += "[ERROR] " + msg + "\n";
         console.error(msg);
       }
+      window.addEventListener("error", function (e) { logErr(e.message + " (" + e.filename + ":" + e.lineno + ")"); });
+      window.addEventListener("unhandledrejection", function (e) { logErr("Promesa: " + (e.reason && e.reason.stack ? e.reason.stack : e.reason)); });
 
-      window.addEventListener("error", (e) => logErr(e.message + " (" + e.filename + ":" + e.lineno + ")"));
-      window.addEventListener("unhandledrejection", (e) => logErr("Promesa: " + (e.reason && e.reason.stack ? e.reason.stack : e.reason)));
-
+      // Cualquier ruta relativa o de esta web se pide a jsDelivr.
       function rewriteUrl(url) {
         if (typeof url !== "string") return url;
-        if (url.startsWith("blob:") || url.startsWith("data:") || url.startsWith("https://jsdelivr.net")) return url;
-        if (url.startsWith(ORIGIN)) return CDN + url.slice(ORIGIN.length);
-        if (url.startsWith("/")) return CDN + url.slice(1);
-        if (!url.startsWith("http://") && !url.startsWith("https://")) return CDN + url.replace(/^\.\//, "");
-        return url;
+        if (/^(blob:|data:)/.test(url) || url.indexOf(CDN) === 0) return url;
+        if (url.indexOf(ORIGIN) === 0) return CDN + url.slice(ORIGIN.length);
+        if (/^https?:\/\//.test(url)) return url;
+        return CDN + url.replace(/^\.?\//, "");
       }
 
-      const origFetch = window.fetch;
+      var origFetch = window.fetch;
       window.fetch = function (resource, init) {
         if (typeof resource === "string") resource = rewriteUrl(resource);
         else if (resource instanceof Request) resource = new Request(rewriteUrl(resource.url), resource);
         return origFetch.call(this, resource, init);
       };
 
-      const origOpen = XMLHttpRequest.prototype.open;
-      XMLHttpRequest.prototype.open = function (method, url, ...rest) {
-        return origOpen.call(this, method, rewriteUrl(url), ...rest);
+      var origOpen = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function (method, url) {
+        var rest = Array.prototype.slice.call(arguments, 2);
+        return origOpen.apply(this, [method, rewriteUrl(String(url))].concat(rest));
       };
 
-      const OrigWorker = window.Worker;
+      // Un Worker no puede cargarse desde otro dominio: se arranca con un pequeño blob que importa el script.
+      var OrigWorker = window.Worker;
       window.Worker = function (scriptURL, options) {
-        let u = rewriteUrl(scriptURL instanceof URL ? scriptURL.href : String(scriptURL));
-        if (!u.startsWith("blob:") && !u.startsWith("data:")) {
-          const blob = new Blob([`importScripts(${JSON.stringify(u)});`], { type: "application/javascript" });
+        var u = rewriteUrl(scriptURL instanceof URL ? scriptURL.href : String(scriptURL));
+        if (!/^(blob:|data:)/.test(u)) {
+          var blob = new Blob(["importScripts(" + JSON.stringify(u) + ");"], { type: "application/javascript" });
           return new OrigWorker(URL.createObjectURL(blob), options);
         }
         return new OrigWorker(u, options);
       };
       window.Worker.prototype = OrigWorker.prototype;
 
-      // Emulador completo de Tauri (v0.16.31)
-      const encoder = new TextEncoder();
-      const FS_PREFIX = "pvz2_ge_vfs_";
-      const tauriInvoke = async (cmd, args = {}) => {
-        const key = FS_PREFIX + (args && args.path ? args.path : "default");
+      // Emulación mínima de Tauri (el juego está pensado para la app de escritorio): guarda en localStorage.
+      var encoder = new TextEncoder();
+      var FS_PREFIX = "pvz2_ge_vfs_";
+      var tauriInvoke = async function (cmd, args) {
+        args = args || {};
+        var key = FS_PREFIX + (args.path ? args.path : "default");
         if (cmd === "plugin:fs|exists") return localStorage.getItem(key) !== null;
         if (cmd === "plugin:fs|read_text_file" || cmd === "plugin:fs|read_file") {
           return encoder.encode(localStorage.getItem(key) || "{}").buffer;
         }
         if (cmd === "plugin:fs|write_text_file" || cmd === "plugin:fs|write_file") {
-          const txt = typeof args.data === "string" ? args.data : new TextDecoder().decode(new Uint8Array(args.data || []));
-          localStorage.setItem(key, txt);
+          var txt = typeof args.data === "string" ? args.data : new TextDecoder().decode(new Uint8Array(args.data || []));
+          try { localStorage.setItem(key, txt); } catch (e) { logErr("No se pudo guardar: " + e.message); }
           return null;
         }
         if (cmd === "plugin:fs|read_dir") return [];
         if (cmd === "plugin:fs|stat" || cmd === "plugin:fs|lstat") {
-          const ex = localStorage.getItem(key) !== null;
+          var ex = localStorage.getItem(key) !== null;
           return { isFile: ex, isDirectory: !ex, isSymlink: false, size: ex ? localStorage.getItem(key).length : 0 };
         }
         if (cmd === "plugin:path|resolve_directory" || cmd === "plugin:path|join") {
@@ -109,28 +108,31 @@
         if (cmd === "plugin:os|platform") return "windows";
         return null;
       };
-
       window.__TAURI_INTERNALS__ = {
         invoke: tauriInvoke,
-        transformCallback: () => 0,
-        unregisterCallback: () => {},
-        convertFileSrc: (p) => rewriteUrl(p),
+        transformCallback: function () { return 0; },
+        unregisterCallback: function () {},
+        convertFileSrc: function (p) { return rewriteUrl(p); },
         metadata: { currentWindow: { label: "main" }, currentWebview: { label: "main" } }
       };
       window.__TAURI__ = { core: { invoke: tauriInvoke }, fs: {}, path: {} };
     })();
   </script>
 
-  <script type="module" crossorigin src="https://jsdelivr.netassets/game-jApQwukZ.js"></script>
-  <script src="https://jsdelivr.netsrc/polyfills.bundle.js" charset="utf-8"></script>
-  <script src="https://jsdelivr.netsrc/system.bundle.js" charset="utf-8"></script>
-  <script src="https://jsdelivr.netsrc/import-map.json" type="systemjs-importmap" charset="utf-8"></script>
+  <script type="module" crossorigin src="assets/game-jApQwukZ.js"></script>
+  <link rel="modulepreload" crossorigin href="assets/rolldown-runtime-XKyaHtl9.js">
+  <link rel="modulepreload" crossorigin href="assets/cloud-json-CLQ3rLE_.js">
+  <script src="src/polyfills.bundle.js" charset="utf-8"></script>
+  <script src="src/system.bundle.js" charset="utf-8"></script>
+  <script src="src/import-map.json" type="systemjs-importmap" charset="utf-8"></script>
 
   <script>
     window.addEventListener("load", function () {
       if (window.System) {
-        System.import("https://jsdelivr.netindex.js").catch(function (err) {
-          console.error(err);
+        System.import("index.js").catch(function (err) {
+          var d = document.getElementById("debug-console");
+          d.style.display = "block";
+          d.textContent += "[ERROR] " + (err && err.stack ? err.stack : err) + "\n";
         });
       }
     });
