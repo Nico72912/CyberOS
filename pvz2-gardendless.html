@@ -161,6 +161,23 @@
   <script>
     // Móvil: evita que el navegador robe el arrastre (scroll) y permite pasar a pantalla completa en horizontal.
     ["touchmove", "gesturestart"].forEach(function (ev) { document.addEventListener(ev, function (e) { e.preventDefault(); }, { passive: false }); });
+    // El juego está hecho para ratón (mousedown/mousemove/mouseup). Chrome solo crea eventos de ratón al tocar, no al arrastrar,
+    // así que los toques se convierten en eventos de ratón (y se evita el duplicado que añade el propio navegador).
+    (function () {
+      var canvas = document.getElementById("GameCanvas"), activeId = null;
+      function fire(type, t, buttons) {
+        canvas.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true, view: window, clientX: t.clientX, clientY: t.clientY, screenX: t.screenX, screenY: t.screenY, button: 0, buttons: buttons }));
+      }
+      function find(e) { for (var i = 0; i < e.changedTouches.length; i++) if (e.changedTouches[i].identifier === activeId) return e.changedTouches[i]; return null; }
+      canvas.addEventListener("touchstart", function (e) {
+        if (activeId !== null) return;
+        var t = e.changedTouches[0]; activeId = t.identifier; e.preventDefault(); fire("mousemove", t, 0); fire("mousedown", t, 1);
+      }, { passive: false });
+      canvas.addEventListener("touchmove", function (e) { var t = find(e); if (!t) return; e.preventDefault(); fire("mousemove", t, 1); }, { passive: false });
+      function end(e) { var t = find(e); if (!t) return; e.preventDefault(); activeId = null; fire("mouseup", t, 0); }
+      canvas.addEventListener("touchend", end, { passive: false });
+      canvas.addEventListener("touchcancel", end, { passive: false });
+    })();
     document.getElementById("cy-rotate").addEventListener("click", function () {
       var d = document.documentElement, f = d.requestFullscreen ? d.requestFullscreen() : Promise.reject();
       Promise.resolve(f).then(function () { return screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape"); }).catch(function () {
