@@ -95,12 +95,19 @@
     <h2>Juegos de Steam</h2>
     <form id="gameForm" class="box" style="padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:end">
       <label style="font-size:.8rem;color:var(--muted)">Nombre<br><input id="gName" type="text" maxlength="60" required style="width:200px"></label>
-      <label style="font-size:.8rem;color:var(--muted)">Imagen<br><input id="gImg" type="file" accept="image/*" required></label>
+      <label style="font-size:.8rem;color:var(--muted)">Imagen<br><input id="gImg" type="file" accept="image/*,.svg" required></label>
       <label style="font-size:.8rem;color:var(--muted)">Archivo HTML<br><input id="gFile" type="file" accept=".html,.htm,text/html"></label>
       <label style="font-size:.8rem;color:var(--muted)">o dirección del juego<br><input id="gUrl" type="url" placeholder="https://..." style="width:230px"></label>
+      <label style="font-size:.8rem;color:var(--muted)">o enlace de GitHub<br><input id="gGh" type="url" placeholder="https://github.com/usuario/repo" style="width:260px"></label>
+      <span id="gGhMsg" style="font-size:.8rem;color:var(--muted);flex-basis:100%"></span>
       <button class="ok" type="submit" id="gBtn">Añadir juego</button><button type="button" id="gCancel" class="hide">Cancelar edición</button>
       <span id="gMsg" style="font-size:.8rem;color:var(--muted);flex-basis:100%">El HTML debe ser un solo archivo (máx. 700 KB, con todo dentro). Si el juego tiene varios archivos, súbelo a un hosting y pon su dirección.</span>
     </form>
+    <div class="box" style="padding:14px;margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:end">
+      <label style="font-size:.8rem;color:var(--muted)">Importar lista (.json)<br><input id="jFile" type="file" accept=".json,application/json"></label>
+      <button type="button" id="jBtn">Importar</button>
+      <span id="jMsg" style="font-size:.8rem;color:var(--muted);flex-basis:100%">Formato: [{"name":"Juego","cover":"https://…/portada.svg","github":"https://github.com/usuario/repo"}] (en vez de github puedes usar "url").</span>
+    </div>
     <div class="box" id="gameBox" style="margin-top:10px"></div>
 
     <h2>Solicitudes pendientes (antiguas)</h2>
@@ -288,7 +295,7 @@
       var box = $("gameBox");
       if (!games.length) { box.innerHTML = "<p style='padding:14px;color:var(--muted)'>Aún no has añadido juegos.</p>"; return; }
       box.innerHTML = games.map(function (g) {
-        return "<div style='display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)'><img src='" + esc(g.thumb) + "' style='width:48px;height:48px;object-fit:cover;border-radius:8px'><b style='flex:1'>" + esc(g.name) + "</b><span style='color:var(--muted);font-size:.8rem'>" + (g.url ? "enlace" : "HTML") + "</span><button type='button' data-edit='" + g.id + "'>Editar</button><button type='button' data-del='" + g.id + "'>Borrar</button></div>"; }).join("");
+        return "<div style='display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)'><img src='" + esc(g.thumb) + "' style='width:48px;height:48px;object-fit:cover;border-radius:8px'><b style='flex:1'>" + esc(g.name) + "</b><span style='color:var(--muted);font-size:.8rem'>" + (g.gh ? "GitHub" : g.url ? "enlace" : "HTML") + "</span><button type='button' data-edit='" + g.id + "'>Editar</button><button type='button' data-del='" + g.id + "'>Borrar</button></div>"; }).join("");
       box.querySelectorAll("[data-del]").forEach(function (b) { b.onclick = function () { if (confirm("¿Borrar este juego?")) S.db.collection("games").doc(b.getAttribute("data-del")).delete(); }; });
       box.querySelectorAll("[data-edit]").forEach(function (b) { b.onclick = function () { startEdit(b.getAttribute("data-edit")); }; });
     }));
@@ -308,6 +315,12 @@
   }
 
   function thumbOf(file) {
+    if (file.type === "image/svg+xml" || /\.svg$/i.test(file.name)) {
+      return new Promise(function (res, rej) {
+        if (file.size > 150 * 1024) return rej(new Error("El SVG pesa más de 150 KB."));
+        var r = new FileReader(); r.onload = function () { res(r.result); }; r.onerror = function () { rej(new Error("No se pudo leer el SVG")); }; r.readAsDataURL(file);
+      });
+    }
     return new Promise(function (res, rej) {
       var img = new Image(), u = URL.createObjectURL(file);
       img.onload = function () {
@@ -321,7 +334,7 @@
   function slug(n) { return String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80); }
   function startEdit(id) {
     var g = games.find(function (x) { return x.id === id; }); if (!g) return;
-    editId = id; $("gName").value = g.name || ""; $("gUrl").value = g.url || "";
+    editId = id; $("gName").value = g.name || ""; $("gUrl").value = g.url || ""; $("gGh").value = g.gh ? "https://github.com/" + g.gh.user + "/" + g.gh.repo + (g.gh.ref ? "/tree/" + g.gh.ref + (g.gh.dir ? "/" + g.gh.dir : "") : "") : ""; $("gGhMsg").textContent = "";
     $("gImg").required = false; $("gBtn").textContent = "Guardar cambios"; $("gCancel").classList.remove("hide");
     $("gMsg").textContent = "Editando «" + g.name + "». Deja la imagen o el archivo vacíos para conservar los actuales.";
     $("gameForm").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -329,24 +342,85 @@
   function endEdit() {
     editId = null; $("gameForm").reset(); $("gImg").required = true; $("gBtn").textContent = "Añadir juego"; $("gCancel").classList.add("hide");
   }
+  // ---- Enlaces de GitHub (se sirven con jsDelivr) ----
+  function ghParse(u) {
+    var m = String(u || "").trim().match(/^https?:\/\/(?:www\.)?github\.com\/([^\/\s]+)\/([^\/\s?#]+)(?:\/(tree|blob)\/([^\/\s?#]+)(?:\/([^?#]*))?)?/i);
+    if (!m) return null;
+    var o = { user: m[1], repo: m[2].replace(/\.git$/i, ""), ref: m[4] || null, dir: "", file: "index.html" }, rest = (m[5] || "").replace(/\/$/, "");
+    if (m[3] === "blob" && rest) { var i = rest.lastIndexOf("/"); o.file = rest.slice(i + 1); o.dir = i >= 0 ? rest.slice(0, i) : ""; }
+    else if (rest) o.dir = rest;
+    return o;
+  }
+  async function ghResolve(u) {
+    var g = ghParse(u); if (!g) throw new Error("Enlace de GitHub no válido.");
+    var r = await fetch("https://api.github.com/repos/" + g.user + "/" + g.repo);
+    if (r.status === 404) throw new Error("No encuentro ese repositorio (¿es público?).");
+    if (!r.ok) throw new Error("GitHub no responde (" + r.status + "). Inténtalo en un minuto.");
+    var j = await r.json();
+    if (j.private) throw new Error("El repositorio es privado; jsDelivr solo sirve repos públicos.");
+    if (!g.ref) g.ref = j.default_branch || "main";
+    var path = (g.dir ? g.dir + "/" : "") + g.file;
+    var c = await fetch("https://api.github.com/repos/" + g.user + "/" + g.repo + "/contents/" + path.split("/").map(encodeURIComponent).join("/") + "?ref=" + encodeURIComponent(g.ref));
+    if (c.status === 404) throw new Error("No hay «" + path + "» en la rama " + g.ref + ".");
+    g.title = j.name; return g;
+  }
+  var ghTimer;
+  $("gGh").addEventListener("input", function () {
+    clearTimeout(ghTimer); var v = this.value.trim(), m = $("gGhMsg"); if (!v) { m.textContent = ""; return; }
+    if (!ghParse(v)) { m.textContent = "Pega un enlace tipo https://github.com/usuario/repo"; return; }
+    m.textContent = "Comprobando…";
+    ghTimer = setTimeout(async function () {
+      try {
+        var g = await ghResolve(v);
+        m.textContent = "✓ " + g.user + "/" + g.repo + " · rama " + g.ref + " · " + (g.dir ? g.dir + "/" : "") + g.file + " → se servirá con jsDelivr.";
+        if (!$("gName").value.trim()) $("gName").value = g.repo.replace(/[-_]+/g, " ").replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+      } catch (e) { m.textContent = "⚠ " + e.message; }
+    }, 500);
+  });
   $("gCancel").onclick = function () { endEdit(); $("gMsg").textContent = ""; };
   $("gameForm").addEventListener("submit", async function (ev) {
-    ev.preventDefault(); var msg = $("gMsg"), name = $("gName").value.trim(), f = $("gFile").files[0], url = $("gUrl").value.trim(), img = $("gImg").files[0];
+    ev.preventDefault(); var msg = $("gMsg"), name = $("gName").value.trim(), f = $("gFile").files[0], url = $("gUrl").value.trim(), img = $("gImg").files[0], ghUrl = $("gGh").value.trim();
     try {
       var old = editId ? games.find(function (x) { return x.id === editId; }) : null;
-      if (!f && !url && !(old && (old.html || old.url))) throw new Error("Sube un HTML o pon una dirección.");
+      if (!f && !url && !ghUrl && !(old && (old.html || old.url || old.gh))) throw new Error("Sube un HTML o pon una dirección.");
       if (url && !/^https:\/\//i.test(url)) throw new Error("La dirección debe empezar por https://");
       if (f && f.size > 700 * 1024) throw new Error("El HTML pesa más de 700 KB.");
       msg.textContent = "Guardando…";
       var doc = { name: name };
       if (img) doc.thumb = await thumbOf(img); else if (!old) throw new Error("Falta la imagen.");
-      if (f) { doc.html = await f.text(); doc.url = firebase.firestore.FieldValue.delete(); }
-      else if (url) { doc.url = url; doc.html = firebase.firestore.FieldValue.delete(); }
+      var DEL = firebase.firestore.FieldValue.delete();
+      if (ghUrl) { var gg = await ghResolve(ghUrl); delete gg.title; doc.gh = gg; doc.html = DEL; doc.url = DEL; }
+      else if (f) { doc.html = await f.text(); doc.url = DEL; doc.gh = DEL; }
+      else if (url) { doc.url = url; doc.html = DEL; doc.gh = DEL; }
       if (old) { await S.db.collection("games").doc(editId).update(doc); msg.textContent = "Cambios guardados."; }
       else { doc.createdAt = firebase.firestore.FieldValue.serverTimestamp(); await S.db.collection("games").add(doc); msg.textContent = "Juego añadido. Aparece en Steam, sección «Mis juegos»."; }
       var m = msg.textContent; endEdit(); msg.textContent = m;
     } catch (e) { msg.textContent = "Error: " + (e.message || e); }
   });
+
+  // ---- Importar lista .json ----
+  $("jBtn").onclick = async function () {
+    var m = $("jMsg"), f = $("jFile").files[0]; if (!f) { m.textContent = "Elige un .json."; return; }
+    try {
+      var list = JSON.parse(await f.text()); if (!Array.isArray(list)) throw new Error("El JSON debe ser una lista [ ... ].");
+      if (list.length > 200) throw new Error("Máximo 200 juegos por archivo.");
+      var ok = 0, bad = [];
+      for (var i = 0; i < list.length; i++) {
+        var it = list[i] || {}, name = String(it.name || "").trim().slice(0, 60), cover = it.thumb || it.cover || "";
+        try {
+          if (!name) throw new Error("sin nombre");
+          if (!/^(https:\/\/|data:image\/)/.test(cover)) throw new Error("portada https o data:");
+          var doc = { name: name, thumb: cover, createdAt: firebase.firestore.FieldValue.serverTimestamp() };
+          if (it.github || it.gh) { var gg = await ghResolve(it.github || it.gh); delete gg.title; doc.gh = gg; }
+          else if (/^https:\/\//.test(it.url || it.playUrl || "")) doc.url = it.url || it.playUrl;
+          else throw new Error("falta github o url");
+          await S.db.collection("games").add(doc); ok++;
+        } catch (e) { bad.push((name || "#" + (i + 1)) + " (" + (e.message || e) + ")"); }
+        m.textContent = "Importando… " + (i + 1) + "/" + list.length;
+      }
+      m.textContent = "Importados " + ok + "." + (bad.length ? " Fallaron: " + bad.join("; ") : "");
+    } catch (e) { m.textContent = "Error: " + (e.message || e); }
+  };
 
   // ---- Reportes de juegos rotos ----
   function renderReports() {

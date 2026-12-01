@@ -3006,24 +3006,33 @@ document.addEventListener('selectstart', e => e.preventDefault());
             cur().then(function(S){ return S.db.collection('hiddenGames').get(); }).then(function(q){
               q.docs.forEach(function(d){ hidden[d.id]=1; }); hiddenLoaded=true; applyHidden();
             }).catch(function(){});
-            // Botón "Reportar" en el visor del juego
-            var bar=w.document.querySelector('#viewer .viewer-actions');
-            if(bar&&!w.document.getElementById('reportBtn')){
+            // Botón "Reportar" en el visor del juego (se recrea si falta)
+            var lastGame='';
+            var ensureReportBtn=function(){
+              var bar=w.document.querySelector('#viewer .viewer-actions');
+              if(!bar||w.document.getElementById('reportBtn')) return;
               var rb=w.document.createElement('button'); rb.className='viewer-btn'; rb.id='reportBtn'; rb.textContent='⚠ Reportar';
               rb.title='Avisar al administrador de que este juego no funciona';
+              var reset=function(){ setTimeout(function(){ rb.disabled=false; rb.textContent='⚠ Reportar'; },3500); };
               rb.onclick=function(){
-                var name=(w.document.getElementById('viewerTitle').textContent||'').trim(); if(!name) return;
+                var tEl=w.document.getElementById('viewerTitle');
+                var name=((tEl&&tEl.textContent)||lastGame||'').trim();
+                if(!name){ rb.textContent='Sin nombre'; reset(); return; }
                 rb.disabled=true; rb.textContent='Enviando…';
                 cur().then(function(S){
-                  var me=who(S); if(!me) throw 0;
-                  return S.db.collection('reports').doc(me.uid+'_'+slug(name)).set({uid:me.uid,username:me.username,game:name,ts:firebase_ts(S)});
-                }).then(function(){ rb.textContent='Reportado ✓'; }).catch(function(){ rb.textContent='Ya reportado'; });
-                setTimeout(function(){ rb.disabled=false; rb.textContent='⚠ Reportar'; },4000);
+                  var me=who(S); if(!me) throw {code:'no-user'};
+                  return S.db.collection('reports').doc(me.uid+'_'+slug(name)).set({uid:me.uid,username:me.username,game:name.slice(0,100),ts:firebase_ts(S)});
+                }).then(function(){ rb.textContent='Reportado ✓'; reset(); }).catch(function(e){
+                  var c=e&&e.code||'';
+                  rb.textContent = c==='no-user' ? 'Inicia sesión' : /permission/.test(c) ? 'Ya reportado' : 'Error, reintenta';
+                  reset();
+                });
               };
               bar.insertBefore(rb,bar.lastElementChild);
-            }
+            };
+            ensureReportBtn(); setInterval(ensureReportBtn,1000);
             // Registro de juegos abiertos (para las estadísticas del panel)
-            window.__cyLog=function(name){
+            window.__cyLog=function(name){ lastGame=String(name||'');
               cur().then(function(S){ var me=who(S); if(!me||!name) return;
                 S.db.collection('activity').add({uid:me.uid,username:me.username,page:'juego:'+String(name).slice(0,80),ts:firebase_ts(S)}); }).catch(function(){});
             };
@@ -3036,6 +3045,17 @@ document.addEventListener('selectstart', e => e.preventDefault());
     }
     function firebase_ts(S){ var x=window; for(var i=0;i<5;i++){ if(x.firebase&&x.firebase.firestore) return x.firebase.firestore.FieldValue.serverTimestamp(); if(x===x.parent) break; x=x.parent; } return new Date(); }
     function topAuth(){ var x=window; for(var i=0;i<5;i++){ if(x.CyberAuth) return x.CyberAuth; if(x===x.parent) break; x=x.parent; } return null; }
+    function playGh(w,g){
+      var h=g.gh, dir=(h.dir||'').replace(/^\/|\/$/g,''), base='https://cdn.jsdelivr.net/gh/'+h.user+'/'+h.repo+'@'+(h.ref||'main')+'/'+(dir?dir+'/':'');
+      var direct=base+(h.file||'index.html');
+      fetch(direct).then(function(r){ if(!r.ok) throw 0; return r.text(); }).then(function(t){
+        var tag='<base href="'+base+'">';
+        if(/<base\s[^>]*>/i.test(t)) t=t.replace(/<base\s[^>]*>/i,tag);
+        else if(/<head[^>]*>/i.test(t)) t=t.replace(/<head[^>]*>/i,function(m){return m+tag;});
+        else t=tag+t;
+        w.playGame({name:g.name,playUrl:w.URL.createObjectURL(new w.Blob([t],{type:'text/html'}))},'custom');
+      }).catch(function(){ w.playGame({name:g.name,playUrl:direct},'custom'); });
+    }
     function addCustomGames(w){
       var d=w.document; if(d.getElementById('custom-section')) return;
       var A=topAuth(); if(!A||!A.ready) return;
@@ -3050,6 +3070,7 @@ document.addEventListener('selectstart', e => e.preventDefault());
           card.innerHTML='<div class="card-thumb-wrap"><img alt=""></div><div class="card-body"><div class="card-name"></div><div class="card-author"></div></div><div class="card-footer"><button class="card-play">▶ Play</button></div>';
           card.querySelector('img').src=g.thumb||''; card.querySelector('.card-name').textContent=g.name||'';
           card.onclick=function(){
+            if(g.gh){ playGh(w,g); return; }
             var url=g.url; if(g.html) url=w.URL.createObjectURL(new w.Blob([g.html],{type:'text/html'}));
             w.playGame({name:g.name,playUrl:url},'custom');
           };
