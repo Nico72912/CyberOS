@@ -1,5 +1,22 @@
 [
-  { "name": "Hollow Knight Silksong", "playUrl": "/hollow-knight-silksong.html", "cover": "/hollow-knight-silksong.svg" },
-  { "name": "The Binding of Isaac: Repentance", "playUrl": "/tboi.html", "cover": "/tboi.svg" },
-  { "name": "Plants vs. Zombies 2: Gardendless", "playUrl": "/pvz2-gardendless.html", "cover": "/pvz2-gardendless.svg" }
+  {
+    "name": "Hollow Knight Silksong",
+    "playUrl": "/hollow-knight-silksong.html",
+    "cover": "/hollow-knight-silksong.svg"
+  },
+  {
+    "name": "The Binding of Isaac: Repentance",
+    "playUrl": "/tboi.html",
+    "cover": "/tboi.svg"
+  },
+  {
+    "name": "Plants vs. Zombies 2: Gardendless",
+    "playUrl": "/pvz2-gardendless.html",
+    "cover": "/pvz2-gardendless.svg"
+  },
+  {
+    "name": "Cuphead",
+    "playUrl": "/cuphead.html",
+    "cover": "/cuphead.svg"
+  }
 ]
