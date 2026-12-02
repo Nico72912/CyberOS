@@ -4,16 +4,6 @@
   <meta charset="utf-8">
   <!-- Los archivos del juego están en el repo público Nico72912/pvz2-web y se sirven con jsDelivr. -->
   <base href="https://cdn.jsdelivr.net/gh/Nico72912/pvz2-web@main/">
-  <script>
-    // Service worker que reintenta descargas fallidas de jsDelivr (módulos, scripts y demás). Recarga una vez al instalarse.
-    (function () {
-      if (!("serviceWorker" in navigator)) return;
-      navigator.serviceWorker.register(location.origin + "/pvz-sw.js", { scope: location.origin + "/pvz2-gardendless.html" }).then(function () { return navigator.serviceWorker.ready; }).then(function () {
-        var seen = false; try { seen = sessionStorage.getItem("cy_sw") === "1"; } catch (e) {}
-        if (!navigator.serviceWorker.controller && !seen) { try { sessionStorage.setItem("cy_sw", "1"); } catch (e) {} location.reload(); }
-      }).catch(function () {});
-    })();
-  </script>
   <title>Plants vs. Zombies 2: Gardendless</title>
   <meta name="viewport" content="width=device-width,user-scalable=no,initial-scale=1,minimum-scale=1,maximum-scale=1,minimal-ui=true">
   <meta name="apple-mobile-web-app-capable" content="yes">
@@ -93,8 +83,8 @@
       function fixAbs(v) {
         if (typeof v !== "string") return v;
         if (v.charAt(0) === "/" && v.charAt(1) !== "/") return CDN + v.slice(1);
-        var m = v.match(/^https:\/\/(?:cdn|fastly|gcore|testingcf)\.jsdelivr\.net\/(.*)$/);
-        if (m && !/^(gh|npm|combine|g)\//.test(m[1])) return CDN + m[1];
+        var R = "https://cdn.jsdelivr.net/";
+        if (v.indexOf(R) === 0 && !/^(gh|npm|combine|g)\//.test(v.slice(R.length))) return CDN + v.slice(R.length);
         return v;
       }
       [[HTMLLinkElement, "href"], [HTMLScriptElement, "src"]].forEach(function (pr) {
@@ -117,77 +107,32 @@
       window.electronAPI.getCurrentResolution = window.electronAPI.getCurrentResolution || function () { return ""; };
       window.electronAPI.getCurrentResolutionSync = window.electronAPI.getCurrentResolutionSync || function () { return ""; };
       window.electronAPI.getMassage = window.electronAPI.getMassage || function () { return ""; };
-      // Descargas con reintentos: si jsDelivr devuelve 403/5xx o falla la red, se prueba con sus réplicas
-      // (hasta 6 intentos) y se limita a 8 descargas a la vez para no saturarlo.
-      var MIRRORS = ["cdn.jsdelivr.net", "fastly.jsdelivr.net", "gcore.jsdelivr.net", "testingcf.jsdelivr.net", "cdn.jsdelivr.net", "fastly.jsdelivr.net"];
-      var origFetch = window.fetch, active = 0, waiting = [], MAXC = 8;
-      function slot() { return new Promise(function (go) { if (active < MAXC) { active++; go(); } else waiting.push(go); }); }
-      function release() { var n = waiting.shift(); if (n) n(); else active--; }
-      function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
-      function isCdn(u) { return u.indexOf("https://cdn.jsdelivr.net/gh/") === 0; }
-      async function getWithRetry(url, init) {
-        url = rewriteUrl(url);
-        if (!isCdn(url)) return origFetch(url, init);
-        await slot();
-        try {
-          var last;
-          for (var i = 0; i < MIRRORS.length; i++) {
-            var u = url.replace("cdn.jsdelivr.net", MIRRORS[i]);
-            try {
-              var r = await origFetch(u, init);
-              if (r.ok || (r.status !== 403 && r.status !== 429 && r.status < 500)) return r;
-              last = r; note("reintento " + (i + 1) + " (" + r.status + ") " + url.split("@main/")[1]);
-            } catch (e) { if (init && init.signal && init.signal.aborted) throw e; last = null; note("reintento " + (i + 1) + " (red) " + url.split("@main/")[1]); }
-            await sleep(250 * (i + 1));
-          }
-          if (last) return last;
-          throw new TypeError("Failed to fetch " + url);
-        } finally { release(); }
-      }
+      var origFetch = window.fetch;
       window.fetch = function (resource, init) {
-        var url = typeof resource === "string" ? resource : resource instanceof Request ? resource.url : String(resource);
-        if (resource instanceof Request) init = init || { method: resource.method, headers: resource.headers, signal: resource.signal };
-        nReq++;
-        return getWithRetry(url, init).then(function (r) { nDone++; if (!r.ok) { nFail++; logErr("HTTP " + r.status + " " + r.url); } return r; },
-          function (er) { nFail++; logErr("Red: " + url + " → " + er.message); throw er; });
+        if (typeof resource === "string") resource = rewriteUrl(resource);
+        else if (resource instanceof Request) resource = new Request(rewriteUrl(resource.url), resource);
+        nReq++; note("fetch " + (resource.url || resource));
+        return origFetch.call(this, resource, init).then(function (r) {
+          nDone++; var l = +r.headers.get("content-length"); if (l) bytes += l;
+          if (!r.ok) { nFail++; logErr("HTTP " + r.status + " " + r.url); } return r;
+        }, function (er) { nFail++; logErr("Red: " + (resource.url || resource) + " → " + er.message); throw er; });
       };
 
-      // XMLHttpRequest sustituido por una versión basada en fetch (el motor del juego lo usa para sus archivos).
-      function FakeXHR() {
-        var self = this, t = new EventTarget(), h = {};
-        self.readyState = 0; self.status = 0; self.statusText = ""; self.response = null; self.responseText = ""; self.responseType = ""; self.timeout = 0; self.withCredentials = false; self.responseURL = "";
-        self.addEventListener = t.addEventListener.bind(t); self.removeEventListener = t.removeEventListener.bind(t);
-        function emit(type, extra) { var ev = new Event(type); if (extra) for (var k in extra) ev[k] = extra[k]; try { if (typeof self["on" + type] === "function") self["on" + type](ev); } catch (e) { console.error(e); } t.dispatchEvent(ev); }
-        var ctl = null, done = false, method = "GET", url = "", reqH = {};
-        self.open = function (m, u) { method = m; url = String(u); self.readyState = 1; };
-        self.setRequestHeader = function (k, v) { reqH[k] = v; };
-        self.overrideMimeType = function () {};
-        self.getResponseHeader = function (k) { return h[String(k).toLowerCase()] || null; };
-        self.getAllResponseHeaders = function () { return Object.keys(h).map(function (k) { return k + ": " + h[k]; }).join("\r\n"); };
-        self.abort = function () { if (ctl) ctl.abort(); if (!done) { done = true; emit("abort"); emit("loadend"); } };
-        self.send = function (body) {
-          ctl = new AbortController(); nReq++; note("xhr " + url); emit("loadstart");
-          var init = { method: method, headers: reqH, signal: ctl.signal, body: body || undefined };
-          getWithRetry(url, init).then(async function (r) {
-            if (done) return;
-            r.headers.forEach(function (v, k) { h[k] = v; });
-            self.status = r.status; self.statusText = r.statusText; self.responseURL = r.url; self.readyState = 2; emit("readystatechange");
-            var rt = self.responseType;
-            try {
-              if (rt === "arraybuffer") self.response = await r.arrayBuffer();
-              else if (rt === "blob") self.response = await r.blob();
-              else if (rt === "json") { var tx = await r.text(); try { self.response = JSON.parse(tx); } catch (e) { self.response = null; } }
-              else { self.responseText = await r.text(); self.response = self.responseText; }
-            } catch (e) { if (done) return; done = true; self.readyState = 4; nFail++; emit("error"); emit("loadend"); return; }
-            if (done) return; done = true; self.readyState = 4; nDone++;
-            if (r.status >= 400) { nFail++; logErr("XHR " + r.status + " " + url); }
-            else { try { bytes += self.response && (self.response.byteLength || self.response.size) || 0; } catch (e) {} }
-            emit("readystatechange"); emit("load"); emit("loadend");
-          }).catch(function (e) { if (done) return; done = true; self.readyState = 4; nFail++; logErr("XHR red " + url); emit("error"); emit("loadend"); });
-        };
-      }
-      FakeXHR.UNSENT = 0; FakeXHR.OPENED = 1; FakeXHR.HEADERS_RECEIVED = 2; FakeXHR.LOADING = 3; FakeXHR.DONE = 4;
-      window.XMLHttpRequest = FakeXHR;
+      // Si un archivo falla en la CDN principal, los reintentos del juego usan réplicas de jsDelivr.
+      var MIRRORS = ["cdn.jsdelivr.net", "fastly.jsdelivr.net", "gcore.jsdelivr.net", "testingcf.jsdelivr.net"], fails = {};
+      function pick(u) { var n = fails[u] || 0; return n ? u.replace("cdn.jsdelivr.net", MIRRORS[n % MIRRORS.length]) : u; }
+      var origOpen = XMLHttpRequest.prototype.open;
+      XMLHttpRequest.prototype.open = function (method, url) {
+        var key = rewriteUrl(String(url)), real = pick(key), xx = this;
+        note("xhr " + url + (real !== key ? "  [réplica " + real.split("/")[2] + "]" : "")); nReq++;
+        xx.addEventListener("loadend", function () {
+          nDone++;
+          if (xx.status >= 400 || !xx.status) { nFail++; fails[key] = (fails[key] || 0) + 1; logErr("XHR " + xx.status + " " + url + " (de " + real.split("/")[2] + ")"); }
+          else { try { var rr = xx.response; bytes += (rr && (rr.byteLength || rr.size)) || (typeof rr === "string" ? rr.length : 0); } catch (_) {} }
+        });
+        var rest = Array.prototype.slice.call(arguments, 2);
+        return origOpen.apply(this, [method, real].concat(rest));
+      };
 
       // Un Worker no puede cargarse desde otro dominio: se arranca con un pequeño blob que importa el script.
       var OrigWorker = window.Worker;
