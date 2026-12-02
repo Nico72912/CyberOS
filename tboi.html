@@ -19,6 +19,19 @@
 <meta property="og:image:alt" content="The Binding of Isaac: Repentance+ logo and key art">
 <meta name="twitter:card" content="summary_large_image">
 
+<script>
+(function () {
+  // The Binding of Isaac necesita JSPI (Chrome/Edge). Si el navegador no lo tiene, avisa en español.
+  var ok = typeof WebAssembly === "object" && typeof WebAssembly.promising === "function" && typeof WebAssembly.Suspending === "function";
+  if (ok) return;
+  document.addEventListener("DOMContentLoaded", function () {
+    var d = document.createElement("div");
+    d.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:#14110f;color:#e9dfcf;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;font:18px/1.5 sans-serif";
+    d.innerHTML = "<div style='max-width:520px'><h2 style='margin:0 0 12px;color:#e0a842'>Este juego no funciona en tu navegador</h2><p>The Binding of Isaac necesita una función de WebAssembly (JSPI) que este navegador no tiene.</p><p><b>Ábrelo en Chrome o Edge</b> (ordenador o Android) y vuelve a entrar en CyberOS.</p><p style='color:#a1937f;font-size:15px'>Firefox y Safari todavía no lo soportan.</p></div>";
+    document.body.appendChild(d);
+  });
+})();
+</script>
 <style>
   :root { --bg: #14110f; --panel: #211b17; --edge: #3a2f27; --ink: #e9dfcf; --dim: #a1937f; --accent: #e0a842; --bar: #7a5a2f; --err: #d24d3f; --ok: #79b36a;
           /* the menu's bone white, and the dimmer one its labels are drawn in */
