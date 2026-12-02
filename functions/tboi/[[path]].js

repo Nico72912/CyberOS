@@ -1,7 +1,4 @@
-export async function onRequest(context) {
-  const url = new URL(context.request.url);
-  
-  const path = url.pathname.replace(/^\/tboi\/?/, '');
+export async function onRequest(context){const url = new URL(context.request.url);const path = url.pathname.replace(/^\/tboi\/?/, '');
   const targetUrl = `https://tboi.online{path}${url.search}`;
 
   const response = await fetch(targetUrl, {
@@ -14,14 +11,29 @@ export async function onRequest(context) {
     redirect: 'follow'
   });
 
+  // Solo eliminamos bloqueos de iframe y permitimos CORS normal (sin COEP que bloquea iframes anidados)
   const newHeaders = new Headers(response.headers);
   newHeaders.delete('X-Frame-Options');
   newHeaders.delete('Content-Security-Policy');
   newHeaders.delete('Content-Security-Policy-Report-Only');
+  newHeaders.delete('Cross-Origin-Opener-Policy');
+  newHeaders.delete('Cross-Origin-Embedder-Policy');
   newHeaders.set('Access-Control-Allow-Origin', '*');
-  newHeaders.set('Cross-Origin-Opener-Policy', 'same-origin');
-  newHeaders.set('Cross-Origin-Embedder-Policy', 'require-corp');
-  newHeaders.set('Cross-Origin-Resource-Policy', 'cross-origin');
+
+  const contentType = newHeaders.get('Content-Type') || '';
+
+  if (contentType.includes('text/html')) {
+    let html = await response.text();
+    // Redirige todas las rutas relativas del juego hacia /tboi/
+    if (html.includes('<head>')) {
+      html = html.replace('<head>', '<head><base href="/tboi/">');
+    } else {
+      html = '<base href="/tboi/">' + html;
+    }
+    newHeaders.delete('Content-Length');
+    newHeaders.delete('Content-Encoding');
+    return new Response(html, { status: response.status, headers: newHeaders });
+  }
 
   return new Response(response.body, {
     status: response.status,
