@@ -34,6 +34,17 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ---- Partidas guardadas: cada persona solo accede a las suyas ----
+    match /users/{uid}/saves/{key} {
+      allow read: if request.auth != null && (request.auth.uid == uid || isAdmin());
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['v', 't'])
+        && request.resource.data.v is string
+        && request.resource.data.v.size() <= 300000;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
     // ---- Claves de acceso (tokens) ----
     match /tokens/{code} {
       allow get: if request.auth != null;

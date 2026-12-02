@@ -58,6 +58,11 @@
         if (!snap.exists || !CyberAuth.isActive(snap.data())) return toLogin();
         watchExpiry(CyberAuth.msLeft(snap.data()));
       }
+      // Baja las partidas de este perfil y solo entonces abre el escritorio (iframe).
+      CyberAuth.showLoader("Cargando tus partidas…");
+      if (window.CyberSync) { try { await CyberSync.start(user, s.db); } catch (e) {} }
+      var fr = document.querySelector("iframe[data-src]");
+      if (fr) { frameLoaded = false; fr.src = fr.getAttribute("data-src"); }
       // Se mantiene la pantalla de carga hasta que el escritorio (iframe) termina de cargar.
       var done = function () { CyberAuth.hideLoader(); };
       if (frameLoaded || !document.querySelector("iframe")) done();
