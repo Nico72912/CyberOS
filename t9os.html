@@ -3073,6 +3073,7 @@ document.addEventListener('selectstart', e => e.preventDefault());
           card.querySelector('img').src=g.thumb||''; card.querySelector('.card-name').textContent=g.name||'';
           card.onclick=function(){
             if(g.gh){ playGh(w,g); return; }
+            if(g.popup||/trycloudflare\.com/i.test(g.url||'')){ w.open(g.url,'_blank','popup,width=1280,height=720'); return; }
             var url=g.url; if(g.html) url=w.URL.createObjectURL(new w.Blob([g.html],{type:'text/html'}));
             w.playGame({name:g.name,playUrl:url},'custom');
           };
