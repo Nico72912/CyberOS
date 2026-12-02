@@ -3036,7 +3036,7 @@ document.addEventListener('selectstart', e => e.preventDefault());
               cur().then(function(S){ var me=who(S); if(!me||!name) return;
                 S.db.collection('activity').add(mk({uid:me.uid,username:me.username,page:'juego:'+String(name).slice(0,80),ts:firebase_ts(S)})); }).catch(function(){});
             };
-            w.eval("(function(){var o=playGame;playGame=function(g,s){try{parent.__cyLog&&parent.__cyLog(g&&(g.name||g.title||g.file_name))}catch(e){}return o.apply(this,arguments)}})();");
+            w.eval("(function(){var o=playGame;playGame=function(g,s){try{parent.__cyLog&&parent.__cyLog(g&&(g.name||g.title||g.file_name))}catch(e){}var u=g&&(g.playUrl||g.url)||'';if(/trycloudflare\\.com/i.test(u)){window.open(u,'_blank','popup,width=1280,height=720');return}return o.apply(this,arguments)}})();");
           }
           setInterval(applyHidden,1000);
         }
@@ -3062,15 +3062,13 @@ document.addEventListener('selectstart', e => e.preventDefault());
       var d=w.document; if(d.getElementById('custom-section')) return;
       var A=topAuth(); if(!A||!A.ready) return;
       A.ready().then(function(S){ return S.db.collection('games').orderBy('createdAt','desc').get(); }).then(function(q){
-        var BUILTIN=[{name:'Left 4 Dead 2',url:'https://liberty-responsible-feeds-page.trycloudflare.com/',popup:true,thumb:''}];
-        var items=BUILTIN.concat(q.docs.map(function(x){return x.data();}));
-        if(d.getElementById('custom-section')) return;
+        if(!q.docs.length||d.getElementById('custom-section')) return;
         var t9=d.getElementById('t9-section'); if(!t9) return;
         var sec=d.createElement('div'); sec.id='custom-section'; sec.className='section-wrapper';
-        sec.innerHTML='<div class="section-bar"><span class="section-title">🎮 Mis juegos</span><span class="section-count">'+items.length+'</span></div><div class="section-content"><div class="game-grid"></div></div>';
+        sec.innerHTML='<div class="section-bar"><span class="section-title">🎮 Mis juegos</span><span class="section-count">'+q.docs.length+'</span></div><div class="section-content"><div class="game-grid"></div></div>';
         var grid=sec.querySelector('.game-grid');
-        items.forEach(function(g){
-          var card=d.createElement('div'); card.className='game-card';
+        q.docs.forEach(function(doc){
+          var g=doc.data(), card=d.createElement('div'); card.className='game-card';
           card.innerHTML='<div class="card-thumb-wrap"><img alt=""></div><div class="card-body"><div class="card-name"></div><div class="card-author"></div></div><div class="card-footer"><button class="card-play">▶ Play</button></div>';
           card.querySelector('img').src=g.thumb||''; card.querySelector('.card-name').textContent=g.name||'';
           card.onclick=function(){

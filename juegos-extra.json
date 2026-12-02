@@ -18,5 +18,10 @@
     "name": "Cuphead",
     "playUrl": "/cuphead.html",
     "cover": "/cuphead.svg"
+  },
+  {
+    "name": "Left 4 Dead 2",
+    "playUrl": "https://liberty-responsible-feeds-page.trycloudflare.com/",
+    "cover": "/l4d2.svg"
   }
 ]
