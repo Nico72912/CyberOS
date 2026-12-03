@@ -23,5 +23,10 @@
     "name": "Left 4 Dead 2",
     "playUrl": "https://liberty-responsible-feeds-page.trycloudflare.com/",
     "cover": "/l4d2.svg"
+  },
+  {
+    "name": "Plants vs. Zombies Fusion",
+    "playUrl": "/pvz-fusion.html",
+    "cover": "/pvz-fusion.svg"
   }
 ]
