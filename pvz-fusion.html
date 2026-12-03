@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <title>Plants vs. Zombies Fusion</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<!-- Los archivos pesados están en el repo público Nico72912/pvzfusion (build.data va por Git LFS, 188 MB). -->
+<!-- Los archivos pesados están en el repo público Nico72912/pvzfusion (Build/parts, trozos de 19 MB) y se sirven con jsDelivr. -->
 <style>
   html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif}
   #wrap{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
@@ -20,24 +20,52 @@
 <div id="wrap"><canvas id="unity-canvas" width="960" height="600" tabindex="-1"></canvas></div>
 <script src="pvzfusion/build.loader.js"></script>
 <script>
-  var R = "https://raw.githubusercontent.com/Nico72912/pvzfusion/6b797dc812c9c0491a22e76ae5630677e7e0a943/Build/";
-  var M = "https://media.githubusercontent.com/media/Nico72912/pvzfusion/6b797dc812c9c0491a22e76ae5630677e7e0a943/Build/";
-  createUnityInstance(document.querySelector("#unity-canvas"), {
-    dataUrl: M + "build.data",
-    frameworkUrl: "pvzfusion/build.framework.js",
-    codeUrl: R + "build.wasm",
-    streamingAssetsUrl: "StreamingAssets",
-    companyName: "LanPiaoPiao",
-    productName: "PlantsVsZombiesRH",
-    productVersion: "1.0"
-  }, function (p) {
-    document.getElementById("pb").style.width = Math.round(p * 100) + "%";
-    document.getElementById("pt").textContent = "Cargando… " + Math.round(p * 100) + "%";
-  }).then(function () {
-    document.getElementById("load").style.display = "none";
-  }).catch(function (e) {
-    document.getElementById("pt").textContent = "Error al cargar: " + (e && e.message || e);
-  });
+  var H = "45d573d1d8e01c4ac61c1a3163f9c6a26e0065a7", HOSTS = ["cdn.jsdelivr.net", "fastly.jsdelivr.net", "gcore.jsdelivr.net"];
+  var BASE = function (h) { return "https://" + h + "/gh/Nico72912/pvzfusion@" + H + "/Build/parts/"; };
+  var DATA = "d.00 d.01 d.02 d.03 d.04 d.05 d.06 d.07 d.08 d.09".split(" "), WASM = "w.00 w.01 w.02".split(" ");
+  var total = 188541987 + 38285315, got = 0;
+  function show() { document.getElementById("pt").textContent = "Descargando… " + Math.round(got / 1048576) + " / " + Math.round(total / 1048576) + " MB"; document.getElementById("pb").style.width = Math.min(60, got / total * 60) + "%"; }
+  // Una parte (≤19 MB): se prueba con jsDelivr y sus réplicas, 6 intentos.
+  async function part(name) {
+    for (var i = 0; i < 6; i++) {
+      try {
+        var r = await fetch(BASE(HOSTS[i % HOSTS.length]) + name);
+        if (!r.ok) throw new Error(r.status);
+        var chunks = [], reader = r.body.getReader();
+        for (;;) { var x = await reader.read(); if (x.done) break; chunks.push(x.value); got += x.value.length; show(); }
+        return new Blob(chunks);
+      } catch (e) { await new Promise(function (ok) { setTimeout(ok, 500 * (i + 1)); }); }
+    }
+    throw new Error("No se pudo descargar " + name);
+  }
+  // Baja varias partes (4 a la vez) y las une en un solo archivo.
+  async function join(names) {
+    var out = new Array(names.length), next = 0;
+    async function worker() { while (next < names.length) { var i = next++; var before = got; try { out[i] = await part(names[i]); } catch (e) { got = before; throw e; } } }
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    return URL.createObjectURL(new Blob(out));
+  }
+  (async function () {
+    try {
+      var urls = await Promise.all([join(WASM), join(DATA)]);
+      document.getElementById("pt").textContent = "Iniciando…";
+      var inst = await createUnityInstance(document.querySelector("#unity-canvas"), {
+        dataUrl: urls[1],
+        frameworkUrl: "pvzfusion/build.framework.js",
+        codeUrl: urls[0],
+        streamingAssetsUrl: "StreamingAssets",
+        companyName: "LanPiaoPiao",
+        productName: "PlantsVsZombiesRH",
+        productVersion: "1.0"
+      }, function (p) {
+        document.getElementById("pb").style.width = (60 + Math.round(p * 40)) + "%";
+        document.getElementById("pt").textContent = "Cargando… " + Math.round(p * 100) + "%";
+      });
+      document.getElementById("load").style.display = "none";
+    } catch (e) {
+      document.getElementById("pt").textContent = "Error al cargar: " + (e && e.message || e);
+    }
+  })();
 </script>
 </body>
 </html>
