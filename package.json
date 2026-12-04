@@ -2,5 +2,8 @@
   "name": "cyberos",
   "version": "1.0.0",
   "private": true,
-  "description": "CyberOS - web based operating system (static site)"
+  "description": "CyberOS - web based operating system (static site)",
+  "scripts": {
+    "deploy": "wrangler deploy"
+  }
 }

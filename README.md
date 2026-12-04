@@ -30,9 +30,9 @@ A clean, fast, desktop-like UI that feels like you’re using a real operating s
 
 ## 🔧 Deploy Your Own CyberOS
 
-Click the button below to instantly clone and deploy it on Vercel:
-
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/Nico72912/CyberOS)
+Deploys automatically to Cloudflare Workers on every push to `main` (Workers Builds).
+In Cloudflare: Workers & Pages → cyberos → Settings → Builds → connect this repo, branch `main`,
+build command empty, deploy command `npx wrangler deploy` (config lives in `wrangler.jsonc`).
 
 ---
 
@@ -42,7 +42,7 @@ Click the button below to instantly clone and deploy it on Vercel:
 * Custom UI framework
 * Proxy system
 * Dynamic game loader
-* Vercel hosting
+* Cloudflare Workers hosting
 
 ---
 
