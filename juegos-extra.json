@@ -38,5 +38,45 @@
     "name": "That's Not My Neighbor",
     "playUrl": "/thats-not-my-neighbor.html?v=2",
     "cover": "/thats-not-my-neighbor.svg"
+  },
+  {
+    "name": "ULTRAKILL",
+    "playUrl": "/wp-ultrakill.html",
+    "cover": "/wp-ultrakill.svg"
+  },
+  {
+    "name": "People Playground",
+    "playUrl": "/wp-people-playground.html",
+    "cover": "/wp-people-playground.svg"
+  },
+  {
+    "name": "Slender",
+    "playUrl": "/wp-slender.html",
+    "cover": "/wp-slender.svg"
+  },
+  {
+    "name": "Milkman Karlson",
+    "playUrl": "/wp-milkman-karlson.html",
+    "cover": "/wp-milkman-karlson.svg"
+  },
+  {
+    "name": "Bendy and the Ink Machine",
+    "playUrl": "/wp-bendy.html",
+    "cover": "/wp-bendy.svg"
+  },
+  {
+    "name": "Undertale",
+    "playUrl": "/wp-undertale.html",
+    "cover": "/wp-undertale.svg"
+  },
+  {
+    "name": "Hotline Miami",
+    "playUrl": "/wp-hotline-miami.html",
+    "cover": "/wp-hotline-miami.svg"
+  },
+  {
+    "name": "Webfishing",
+    "playUrl": "/wp-web-fishing.html",
+    "cover": "/wp-web-fishing.svg"
   }
 ]
