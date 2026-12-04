@@ -28,5 +28,10 @@
     "name": "Plants vs. Zombies Fusion",
     "playUrl": "/pvz-fusion.html",
     "cover": "/pvz-fusion.svg"
+  },
+  {
+    "name": "Roblox",
+    "playUrl": "https://now.gg/en/apps/roblox-corporation/5349/roblox.html",
+    "cover": "/roblox.svg"
   }
 ]
