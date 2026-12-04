@@ -25,11 +25,11 @@
 <script>
 (function(){
 var G="Nico72912/web-port@dab7b37bed0fb6dec217f4878c3b34258bab9069/thats-not-my-neighbor/",H=["cdn.jsdelivr.net","fastly.jsdelivr.net","gcore.jsdelivr.net","testingcf.jsdelivr.net"];
-var of=window.fetch.bind(window),lt=document.getElementById("loading-text"),done=0,total=0;
-function sh(){if(lt)lt.textContent="LOADING... "+Math.round(done/total*100)+"%"}
-async function part(name,i){var e;for(var t=0;t<8;t++){var host=H[(t+i)%H.length];try{var r=await of("https://"+host+"/gh/"+G+name,{cache:"force-cache"});if(!r.ok)throw new Error(r.status);var b=await r.blob();done++;sh();return b}catch(x){e=x;await new Promise(function(r){setTimeout(r,600*(t+1))})}}throw e}
-async function merge(base,n){var arr=new Array(n),next=0;async function w(){while(next<n){var i=next++;arr[i]=await part(base+".part"+(i+1),i)}}await Promise.all([w(),w(),w(),w()]);return URL.createObjectURL(new Blob(arr))}
-var P=20,W=3;total=P+W;
+var of=window.fetch.bind(window),lt=document.getElementById("loading-text"),pg=document.getElementById("status-progress"),got=0,TOT=454378517;
+function sh(){var m=Math.round(got/1048576),t=Math.round(TOT/1048576);if(lt)lt.textContent="LOADING... "+m+" / "+t+" MB ("+Math.min(99,Math.round(got/TOT*100))+"%)";if(pg){pg.max=TOT;pg.value=got}}
+async function part(name,i){var e;for(var t=0;t<8;t++){var host=H[(t+i)%H.length],mine=0;try{var r=await of("https://"+host+"/gh/"+G+name,{cache:"force-cache"});if(!r.ok)throw new Error(r.status);var rd=r.body.getReader(),ch=[];for(;;){var x=await rd.read();if(x.done)break;ch.push(x.value);mine+=x.value.length;got+=x.value.length;sh()}return new Blob(ch)}catch(x){e=x;got-=mine;sh();await new Promise(function(r){setTimeout(r,600*(t+1))})}}throw e}
+async function merge(base,n){var arr=new Array(n),next=0;async function w(){while(next<n){var i=next++;arr[i]=await part(base+".part"+(i+1),i)}}await Promise.all([w(),w()]);return URL.createObjectURL(new Blob(arr))}
+var P=20,W=3;sh();
 Promise.all([merge("thats-not-my-neighbor.pck",P),merge("thats-not-my-neighbor.wasm",W)]).then(function(u){
 window.fetch=function(url){var a=[].slice.call(arguments);var s=String(url&&url.url||url);if(/thats-not-my-neighbor\.pck$/.test(s))a[0]=u[0];else if(/thats-not-my-neighbor\.wasm$/.test(s))a[0]=u[1];return of.apply(window,a)};
 if(lt)lt.remove();window.godotrunfunction()}).catch(function(e){if(lt)lt.textContent="No se pudo descargar el juego ("+e.message+"). Recarga la página."})
