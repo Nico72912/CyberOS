@@ -33,5 +33,10 @@
     "name": "Roblox",
     "playUrl": "https://now.gg/en/apps/roblox-corporation/5349/roblox.html",
     "cover": "/roblox.svg"
+  },
+  {
+    "name": "That's Not My Neighbor",
+    "playUrl": "/thats-not-my-neighbor.html",
+    "cover": "/thats-not-my-neighbor.svg"
   }
 ]
