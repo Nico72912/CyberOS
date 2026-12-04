@@ -3036,7 +3036,7 @@ document.addEventListener('selectstart', e => e.preventDefault());
               cur().then(function(S){ var me=who(S); if(!me||!name) return;
                 S.db.collection('activity').add(mk({uid:me.uid,username:me.username,page:'juego:'+String(name).slice(0,80),ts:firebase_ts(S)})); }).catch(function(){});
             };
-            w.eval("(function(){var o=playGame;playGame=function(g,s){try{parent.__cyLog&&parent.__cyLog(g&&(g.name||g.title||g.file_name))}catch(e){}var u=g&&(g.playUrl||g.url)||'';if(/trycloudflare\\.com|(^|\\/\\/)now\\.gg\\//i.test(u)){window.open(u,'_blank','popup,width=1280,height=720');return}return o.apply(this,arguments)}})();");
+            w.eval("(function(){var o=playGame;playGame=function(g,s){try{parent.__cyLog&&parent.__cyLog(g&&(g.name||g.title||g.file_name))}catch(e){}var u=g&&(g.playUrl||g.url)||'';if(/trycloudflare\\.com|nfsmw-port-2-web\\.netlify\\.app|(^|\\/\\/)now\\.gg\\//i.test(u)){window.open(u,'_blank','popup,width=1280,height=720');return}return o.apply(this,arguments)}})();");
           }
           setInterval(applyHidden,1000);
         }
@@ -3073,7 +3073,7 @@ document.addEventListener('selectstart', e => e.preventDefault());
           card.querySelector('img').src=g.thumb||''; card.querySelector('.card-name').textContent=g.name||'';
           card.onclick=function(){
             if(g.gh){ playGh(w,g); return; }
-            if(g.popup||/trycloudflare\.com|\/\/now\.gg\//i.test(g.url||'')){ w.open(g.url,'_blank','popup,width=1280,height=720'); return; }
+            if(g.popup||/trycloudflare\.com|nfsmw-port-2-web\.netlify\.app|\/\/now\.gg\//i.test(g.url||'')){ w.open(g.url,'_blank','popup,width=1280,height=720'); return; }
             var url=g.url; if(g.html) url=w.URL.createObjectURL(new w.Blob([g.html],{type:'text/html'}));
             w.playGame({name:g.name,playUrl:url},'custom');
           };

@@ -78,5 +78,10 @@
     "name": "Webfishing",
     "playUrl": "/wp-web-fishing.html",
     "cover": "/wp-web-fishing.svg"
+  },
+  {
+    "name": "Need for Speed Most Wanted",
+    "playUrl": "https://nfsmw-port-2-web.netlify.app/nfsmw/",
+    "cover": "/nfsmw.svg"
   }
 ]
