@@ -2985,7 +2985,7 @@ document.addEventListener('selectstart', e => e.preventDefault());
           fetch('/juegos-extra.json',{credentials:'same-origin'}).then(function(r){return r.ok?r.json():[]}).then(function(list){
             if(!list||!list.length) return;
             w.eval('window.__ex='+JSON.stringify(list));
-            w.eval("__ex.forEach(function(x){ if(!t9Games.some(function(g){return g.name===x.name})) t9Games.push({name:x.name,url:x.playUrl,cover:x.cover,source:'t9',coverFull:x.cover,playUrl:x.playUrl}); }); applySearch();");
+            w.eval("__ex.forEach(function(x){ var _e=t9Games.filter(function(g){return String(g.name).toLowerCase()===String(x.name).toLowerCase()})[0]; if(_e){_e.url=x.playUrl;_e.playUrl=x.playUrl;} else t9Games.push({name:x.name,url:x.playUrl,cover:x.cover,source:'t9',coverFull:x.cover,playUrl:x.playUrl}); }); applySearch();");
           }).catch(function(){});
         }
         if(!w.__extras){
