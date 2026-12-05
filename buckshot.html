@@ -1,9 +1,8 @@
-
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
-    <base href="https://cdn.jsdelivr.net/gh/genizy/web-port@main/buckshot-roulette/index.html">
+    <base href="https://cdn.jsdelivr.net/gh/Nico72912/web-port@dab7b37bed0fb6dec217f4878c3b34258bab9069/buckshot-roulette/">
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
     <title>Buckshot Roulette</title>
@@ -13,7 +12,7 @@
 </head>
 
 <body>
-    <script src="main.js"></script>
+    
     <div id="loading-text" style="color: white; font-family: cursive; font-size: 48px; text-align: center; margin-top: 20px;">LOADING...</div>
     <canvas id="canvas"> Your browser does not support the canvas tag. </canvas>
     <noscript> Your browser does not support JavaScript. </noscript>
@@ -23,6 +22,19 @@
         <div id="status-notice"></div>
     </div>
     <script src="buckshot-roulette.js"></script>
+<script>
+(function(){
+var G="Nico72912/web-port@dab7b37bed0fb6dec217f4878c3b34258bab9069/buckshot-roulette/",H=["cdn.jsdelivr.net","fastly.jsdelivr.net","gcore.jsdelivr.net","testingcf.jsdelivr.net"];
+var of=window.fetch.bind(window),lt=document.getElementById("loading-text"),pg=document.getElementById("status-progress"),got=0,TOT=388150053;
+function sh(){var m=Math.round(got/1048576),t=Math.round(TOT/1048576);if(lt)lt.textContent="LOADING... "+m+" / "+t+" MB ("+Math.min(99,Math.round(got/TOT*100))+"%)";if(pg){pg.max=TOT;pg.value=got}}
+async function part(name,i){var e;for(var t=0;t<8;t++){var host=H[(t+i)%H.length],mine=0;try{var r=await of("https://"+host+"/gh/"+G+name,{cache:"force-cache"});if(!r.ok)throw new Error(r.status);var rd=r.body.getReader(),ch=[];for(;;){var x=await rd.read();if(x.done)break;ch.push(x.value);mine+=x.value.length;got+=x.value.length;sh()}return new Blob(ch)}catch(x){e=x;got-=mine;sh();await new Promise(function(r){setTimeout(r,600*(t+1))})}}throw e}
+async function merge(base,n){var arr=new Array(n),next=0;async function w(){while(next<n){var i=next++;arr[i]=await part(base+".part"+(i+1),i)}}await Promise.all([w(),w()]);return URL.createObjectURL(new Blob(arr))}
+var P=17,W=3;sh();
+Promise.all([merge("buckshot-roulette.pck",P),merge("buckshot-roulette.wasm",W)]).then(function(u){
+window.fetch=function(url){var a=[].slice.call(arguments);var s=String(url&&url.url||url);if(/buckshot-roulette\.pck$/.test(s))a[0]=u[0];else if(/buckshot-roulette\.wasm$/.test(s))a[0]=u[1];return of.apply(window,a)};
+if(lt)lt.remove();window.godotrunfunction()}).catch(function(e){if(lt)lt.textContent="No se pudo descargar el juego ("+e.message+"). Recarga la página."})
+})();
+</script>
     <script>
         const GODOT_CONFIG = {
             "args": [],
@@ -34,18 +46,15 @@
                 "buckshot-roulette.pck": 344705792,
                 "buckshot-roulette.wasm": 43444261
             },
-            "focusCanvas": false,
+            "focusCanvas": true,
             "gdextensionLibs": []
         };
         const GODOT_THREADS_ENABLED = false;
         const engine = new Engine(GODOT_CONFIG);
-
-        function run() {
-            const loadingText = document.getElementById('loading-text');
+        window.godotrunfunction = function () {
             const statusOverlay = document.getElementById('status');
             const statusProgress = document.getElementById('status-progress');
             const statusNotice = document.getElementById('status-notice');
-            loadingText.remove();
             let initializing = true;
             let statusMode = '';
 
@@ -138,7 +147,6 @@
                 }, displayFailureNotice);
             }
         };
-        window.godotRunStart = run;
     </script>
 </body>
 
