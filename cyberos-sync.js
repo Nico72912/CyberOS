@@ -3,7 +3,51 @@
 // Guarda cada clave en Firestore: users/{uid}/saves/k_{clave}. Ver reglas en firestore.rules.
 (function () {
   var META = "cyb_sync", MAX = 300000, POLL = 30000, WAIT = 6000;
-  var st = { uid: null, db: null, h: {}, pulled: false, busy: false, started: false };
+  var st = { uid: null, db: null, h: {}, hi: {}, pulled: false, busy: false, started: false };
+  var IDB_NAME = "isaac-saves", IDB_STORE = "files", IDB_MAX = 210000, IP = "i_";   // The Binding of Isaac: IndexedDB isaac-saves/files
+
+  // ---- The Binding of Isaac guarda en IndexedDB, no en localStorage ----
+  function b64(u8) { var s = "", i = 0; for (; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); }
+  function unb64(b) { var s = atob(b), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
+  function idbOpen() {
+    return new Promise(function (res) {
+      if (typeof indexedDB === "undefined") return res(null);
+      var r; try { r = indexedDB.open(IDB_NAME); } catch (e) { return res(null); }
+      r.onupgradeneeded = function () { var d = r.result; if (!d.objectStoreNames.contains(IDB_STORE)) d.createObjectStore(IDB_STORE); };
+      r.onsuccess = function () { var d = r.result; if (!d.objectStoreNames.contains(IDB_STORE)) { d.close(); return res(null); } res(d); };
+      r.onerror = r.onblocked = function () { res(null); };
+    });
+  }
+  function idbAll(d) {
+    return new Promise(function (res) {
+      var out = {}, q = d.transaction(IDB_STORE, "readonly").objectStore(IDB_STORE).openCursor();
+      q.onsuccess = function () {
+        var c = q.result; if (!c) return res(out);
+        var v = c.value || {}, raw = v.bytes;
+        if (raw && raw.byteLength !== undefined && raw.byteLength <= IDB_MAX) {
+          var u = raw instanceof Uint8Array ? raw : (ArrayBuffer.isView(raw) ? new Uint8Array(raw.buffer, raw.byteOffset, raw.byteLength) : new Uint8Array(raw));
+          out[String(c.key)] = JSON.stringify({ s: v.src || "", b: b64(u) });
+        }
+        c.continue();
+      };
+      q.onerror = function () { res(out); };
+    });
+  }
+  function idbPut(d, key, json, clear) {
+    return new Promise(function (res) {
+      try {
+        var o = JSON.parse(json), tx = d.transaction(IDB_STORE, "readwrite"), store = tx.objectStore(IDB_STORE);
+        store.put({ src: o.s, bytes: unb64(o.b) }, key);
+        tx.oncomplete = function () { res(true); }; tx.onerror = tx.onabort = function () { res(false); };
+      } catch (e) { res(false); }
+    });
+  }
+  function idbClear(d) {
+    return new Promise(function (res) {
+      var tx = d.transaction(IDB_STORE, "readwrite"); tx.objectStore(IDB_STORE).clear();
+      tx.oncomplete = tx.onerror = tx.onabort = function () { res(); };
+    });
+  }
 
   // Claves propias del sistema que no son partidas.
   function skip(k) { return /^(cyb|cyberos|firebase|__|_ga|gtm)/i.test(k) || k.length > 500; }
@@ -19,7 +63,7 @@
     return o;
   }
   function loadMeta() { try { return JSON.parse(localStorage.getItem(META)) || {}; } catch (e) { return {}; } }
-  function saveMeta() { try { localStorage.setItem(META, JSON.stringify({ uid: st.uid, h: st.h })); } catch (e) {} }
+  function saveMeta() { try { localStorage.setItem(META, JSON.stringify({ uid: st.uid, h: st.h, hi: st.hi })); } catch (e) {} }
   function col() { return st.db.collection("users").doc(st.uid).collection("saves"); }
 
   // Baja las partidas de la nube y las deja en localStorage.
@@ -28,10 +72,11 @@
     var m = loadMeta();
     if (m.uid && m.uid !== st.uid) {           // otra persona usó este navegador: fuera sus partidas locales
       Object.keys(snap()).forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
-      st.h = {};
-    } else st.h = m.h || {};
+      st.h = {}; st.hi = {}; st.wipeIdb = true;
+    } else { st.h = m.h || {}; st.hi = m.hi || {}; }
     var local = snap();
     qs.forEach(function (d) {
+      if (d.id.indexOf(IP) === 0) return;               // partidas de Isaac: se tratan aparte
       var k, v = d.data().v;
       try { k = decodeURIComponent(d.id.slice(2)); } catch (e) { return; }
       if (typeof v !== "string") return;
@@ -40,7 +85,40 @@
       if (lv !== undefined && st.h[k] && st.h[k] !== hash(lv)) return;   // lo local es más reciente: se subirá
       try { localStorage.setItem(k, v); st.h[k] = hash(v); } catch (e) {}
     });
+    try { await pullIdb(qs); } catch (e) {}
     st.pulled = true; saveMeta();
+  }
+
+  async function pullIdb(qs) {
+    var d = await idbOpen(); if (!d) return;
+    try {
+      if (st.wipeIdb) { await idbClear(d); st.wipeIdb = false; }
+      var local = await idbAll(d), jobs = [];
+      qs.forEach(function (doc) {
+        if (doc.id.indexOf(IP) !== 0) return;
+        var k, v = doc.data().v;
+        try { k = decodeURIComponent(doc.id.slice(IP.length)); } catch (e) { return; }
+        if (typeof v !== "string") return;
+        var lv = local[k];
+        if (lv === v) { st.hi[k] = hash(v); return; }
+        if (lv !== undefined && st.hi[k] && st.hi[k] !== hash(lv)) return;   // lo local es más reciente: se subirá
+        jobs.push(idbPut(d, k, v).then(function (ok) { if (ok) st.hi[k] = hash(v); }));
+      });
+      await Promise.all(jobs);
+    } finally { d.close(); }
+  }
+
+  async function pushIdb() {
+    var d = await idbOpen(); if (!d) return;
+    try {
+      var cur = await idbAll(d), keys = Object.keys(cur).filter(function (k) { return st.hi[k] !== hash(cur[k]); });
+      if (!keys.length) return;
+      var ts = firebase.firestore.FieldValue.serverTimestamp(), b = st.db.batch();
+      keys.forEach(function (k) { b.set(col().doc(IP + encodeURIComponent(k)), { v: cur[k], t: ts }); });
+      await b.commit();
+      keys.forEach(function (k) { st.hi[k] = hash(cur[k]); });
+      saveMeta();
+    } finally { d.close(); }
   }
 
   // Sube a la nube solo las claves que han cambiado.
@@ -60,6 +138,7 @@
         part.forEach(function (k) { st.h[k] = hash(cur[k]); });
       }
       if (keys.length) saveMeta();
+      await pushIdb();
     } catch (e) { /* sin red o sin permisos: se reintenta en el siguiente ciclo */ }
     st.busy = false;
   }
