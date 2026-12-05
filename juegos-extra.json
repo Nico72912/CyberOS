@@ -86,42 +86,42 @@
   },
   {
     "name": "Deltarune",
-    "playUrl": "/wp-deltarune.html",
+    "playUrl": "/wp-deltarune.html?v=3",
     "cover": "/wp-deltarune.svg"
   },
   {
     "name": "Undertale Yellow",
-    "playUrl": "/wp-undertale-yellow.html",
+    "playUrl": "/wp-undertale-yellow.html?v=3",
     "cover": "/wp-undertale-yellow.svg"
   },
   {
     "name": "Pizza Tower",
-    "playUrl": "/wp-pizza-tower.html",
+    "playUrl": "/wp-pizza-tower.html?v=3",
     "cover": "/wp-pizza-tower.svg"
   },
   {
     "name": "Yume Nikki",
-    "playUrl": "/wp-yume-nikki.html",
+    "playUrl": "/wp-yume-nikki.html?v=3",
     "cover": "/wp-yume-nikki.svg"
   },
   {
     "name": "Kindergarten",
-    "playUrl": "/wp-kindergarten.html",
+    "playUrl": "/wp-kindergarten.html?v=3",
     "cover": "/wp-kindergarten.svg"
   },
   {
     "name": "Kindergarten 2",
-    "playUrl": "/wp-kindergarten-2.html",
+    "playUrl": "/wp-kindergarten-2.html?v=3",
     "cover": "/wp-kindergarten-2.svg"
   },
   {
     "name": "Andys Apple Farm",
-    "playUrl": "/wp-andys-apple-farm.html",
+    "playUrl": "/wp-andys-apple-farm.html?v=3",
     "cover": "/wp-andys-apple-farm.svg"
   },
   {
     "name": "Do Not Take This Cat Home",
-    "playUrl": "/wp-donottakethiscathome.html",
+    "playUrl": "/wp-donottakethiscathome.html?v=3",
     "cover": "/wp-donottakethiscathome.svg"
   }
 ]
