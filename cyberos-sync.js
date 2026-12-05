@@ -3,8 +3,8 @@
 // Guarda cada clave en Firestore: users/{uid}/saves/k_{clave}. Ver reglas en firestore.rules.
 (function () {
   var META = "cyb_sync", MAX = 300000, POLL = 30000, WAIT = 6000;
-  var st = { uid: null, db: null, h: {}, hi: {}, pulled: false, busy: false, started: false };
-  var IDB_NAME = "isaac-saves", IDB_STORE = "files", IDB_MAX = 210000, IP = "i_";   // The Binding of Isaac: IndexedDB isaac-saves/files
+  var st = { user: null, uid: null, db: null, h: {}, hi: {}, pulled: false, busy: false, started: false };
+  var IDB_NAME = "isaac-saves", IDB_STORE = "files", IDB_MAX = 20000000, IP = "i_";   // The Binding of Isaac: IndexedDB isaac-saves/files
 
   // ---- The Binding of Isaac guarda en IndexedDB, no en localStorage ----
   function b64(u8) { var s = "", i = 0; for (; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); }
@@ -76,7 +76,7 @@
     } else { st.h = m.h || {}; st.hi = m.hi || {}; }
     var local = snap();
     qs.forEach(function (d) {
-      if (d.id.indexOf(IP) === 0) return;               // partidas de Isaac: se tratan aparte
+      if (d.id.indexOf(IP) === 0) return;               // restos antiguos de Isaac en Firestore: se ignoran
       var k, v = d.data().v;
       try { k = decodeURIComponent(d.id.slice(2)); } catch (e) { return; }
       if (typeof v !== "string") return;
@@ -85,26 +85,30 @@
       if (lv !== undefined && st.h[k] && st.h[k] !== hash(lv)) return;   // lo local es más reciente: se subirá
       try { localStorage.setItem(k, v); st.h[k] = hash(v); } catch (e) {}
     });
-    try { await pullIdb(qs); } catch (e) {}
+    try { await pullIdb(); } catch (e) {}
     st.pulled = true; saveMeta();
   }
 
-  async function pullIdb(qs) {
+  function apiHeaders() { return st.user.getIdToken().then(function (t) { return { Authorization: "Bearer " + t }; }); }
+
+  // Isaac va a Cloudflare D1 (pesa demasiado para Firestore).
+  async function pullIdb() {
+    var h = await apiHeaders(), r = await fetch("/api/isaac", { headers: h, credentials: "same-origin" });
+    if (!r.ok) return;                                   // sin D1 configurado: se deja lo local tal cual
+    var list = (await r.json()).files || [];
     var d = await idbOpen(); if (!d) return;
     try {
       if (st.wipeIdb) { await idbClear(d); st.wipeIdb = false; }
-      var local = await idbAll(d), jobs = [];
-      qs.forEach(function (doc) {
-        if (doc.id.indexOf(IP) !== 0) return;
-        var k, v = doc.data().v;
-        try { k = decodeURIComponent(doc.id.slice(IP.length)); } catch (e) { return; }
-        if (typeof v !== "string") return;
-        var lv = local[k];
-        if (lv === v) { st.hi[k] = hash(v); return; }
-        if (lv !== undefined && st.hi[k] && st.hi[k] !== hash(lv)) return;   // lo local es más reciente: se subirá
-        jobs.push(idbPut(d, k, v).then(function (ok) { if (ok) st.hi[k] = hash(v); }));
-      });
-      await Promise.all(jobs);
+      var local = await idbAll(d);
+      for (var i = 0; i < list.length; i++) {
+        var k = list[i].key, lv = local[k];
+        if (lv !== undefined && hash(lv) === list[i].h) { st.hi[k] = list[i].h; continue; }
+        if (lv !== undefined && st.hi[k] && st.hi[k] !== hash(lv)) continue;   // lo local es más reciente: se subirá
+        var g = await fetch("/api/isaac?key=" + encodeURIComponent(k), { headers: h, credentials: "same-origin" });
+        if (!g.ok) continue;
+        var o = await g.json();
+        if (await idbPut(d, k, JSON.stringify({ s: o.src || "", b: o.b }))) st.hi[k] = list[i].h;
+      }
     } finally { d.close(); }
   }
 
@@ -113,10 +117,13 @@
     try {
       var cur = await idbAll(d), keys = Object.keys(cur).filter(function (k) { return st.hi[k] !== hash(cur[k]); });
       if (!keys.length) return;
-      var ts = firebase.firestore.FieldValue.serverTimestamp(), b = st.db.batch();
-      keys.forEach(function (k) { b.set(col().doc(IP + encodeURIComponent(k)), { v: cur[k], t: ts }); });
-      await b.commit();
-      keys.forEach(function (k) { st.hi[k] = hash(cur[k]); });
+      var h = await apiHeaders(); h["Content-Type"] = "application/json";
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i], o = JSON.parse(cur[k]), hh = hash(cur[k]);
+        var r = await fetch("/api/isaac?key=" + encodeURIComponent(k), { method: "PUT", headers: h, credentials: "same-origin", body: JSON.stringify({ s: o.s, b: o.b, h: hh }) });
+        if (!r.ok) return;                               // sin D1 o sin red: se reintenta luego
+        st.hi[k] = hh;
+      }
       saveMeta();
     } finally { d.close(); }
   }
@@ -151,7 +158,7 @@
   window.CyberSync = {
     // Llamar con el usuario ya validado. Espera a bajar las partidas antes de abrir el escritorio.
     start: function (user, db) {
-      st.uid = user.uid; st.db = db;
+      st.uid = user.uid; st.db = db; st.user = user;
       return Promise.race([
         pull().catch(function () {}),
         new Promise(function (r) { setTimeout(r, WAIT); })

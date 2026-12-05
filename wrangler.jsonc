@@ -2,6 +2,8 @@
   "name": "cyberos",
   "main": "cf/worker.js",
   "compatibility_date": "2026-11-01",
+  // Base de datos D1 para las partidas de The Binding of Isaac. Wrangler la crea sola en el primer despliegue.
+  "d1_databases": [{ "binding": "DB" }],
   "assets": {
     "directory": "./",
     "binding": "ASSETS",

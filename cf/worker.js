@@ -66,9 +66,72 @@ function isActive(f) {
   return { ok: true, until: null };
 }
 
+
+// ---- Partidas de The Binding of Isaac en Cloudflare D1 (binding "DB") ----
+// GET  /api/isaac            -> lista {files:[{key,h,src}]} de la cuenta
+// GET  /api/isaac?key=K      -> {src,b} (b = bytes en base64)
+// PUT  /api/isaac?key=K      -> cuerpo JSON {s,b,h}; guarda (troceado en filas de ~1 MB)
+// Autenticación: cabecera Authorization: Bearer <idToken de Firebase>.
+const ISAAC_CHUNK = 1000000, ISAAC_MAX = 24000000;
+const tokenCache = new Map();
+let isaacReady = false;
+async function isaacUid(request, cfg) {
+  const m = (request.headers.get("Authorization") || "").match(/^Bearer (.+)$/);
+  if (!m) return null;
+  const tok = m[1], hit = tokenCache.get(tok);
+  if (hit && hit.exp > Date.now()) return hit.uid;
+  const lk = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(cfg.apiKey), {
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken: tok })
+  });
+  if (!lk.ok) return null;
+  const u = ((await lk.json()).users || [])[0];
+  if (!u || !u.localId) return null;
+  if (tokenCache.size > 200) tokenCache.clear();
+  tokenCache.set(tok, { uid: u.localId, exp: Date.now() + 5 * 60 * 1000 });
+  return u.localId;
+}
+async function isaacApi(request, env, url) {
+  if (!env.DB) return json({ error: "no-d1" }, 503);
+  const cfg = await firebaseConfig(env, url.origin);
+  if (!cfg) return json({ error: "no-firebase" }, 503);
+  const uid = await isaacUid(request, cfg);
+  if (!uid) return json({ error: "auth" }, 401);
+  if (env.SESSION_SECRET) { const role = await readRole(env.SESSION_SECRET, request); if (role !== "u" && role !== "a") return json({ error: "session" }, 403); }
+  if (!isaacReady) {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS isaac_saves (uid TEXT NOT NULL, key TEXT NOT NULL, idx INTEGER NOT NULL, src TEXT, h TEXT, data TEXT NOT NULL, t INTEGER, PRIMARY KEY (uid, key, idx))").run();
+    isaacReady = true;
+  }
+  const key = url.searchParams.get("key");
+  if (request.method === "GET" && !key) {
+    const r = await env.DB.prepare("SELECT key, h, src FROM isaac_saves WHERE uid = ? AND idx = 0").bind(uid).all();
+    return json({ files: r.results || [] });
+  }
+  if (!key || key.length > 500) return json({ error: "key" }, 400);
+  if (request.method === "GET") {
+    const r = await env.DB.prepare("SELECT src, data FROM isaac_saves WHERE uid = ? AND key = ? ORDER BY idx").bind(uid, key).all();
+    const rows = r.results || [];
+    if (!rows.length) return json({ error: "none" }, 404);
+    return json({ src: rows[0].src, b: rows.map((x) => x.data).join("") });
+  }
+  if (request.method === "PUT") {
+    let o; try { o = await request.json(); } catch (e) { return json({ error: "bad-json" }, 400); }
+    if (!o || typeof o.b !== "string" || typeof o.h !== "string" || o.b.length > ISAAC_MAX) return json({ error: "bad-body" }, 400);
+    const src = typeof o.s === "string" ? o.s.slice(0, 500) : "", t = Date.now();
+    const stm = [env.DB.prepare("DELETE FROM isaac_saves WHERE uid = ? AND key = ?").bind(uid, key)];
+    const n = Math.max(1, Math.ceil(o.b.length / ISAAC_CHUNK));
+    for (let i = 0; i < n; i++)
+      stm.push(env.DB.prepare("INSERT INTO isaac_saves (uid, key, idx, src, h, data, t) VALUES (?, ?, ?, ?, ?, ?, ?)")
+        .bind(uid, key, i, src, o.h.slice(0, 64), o.b.slice(i * ISAAC_CHUNK, (i + 1) * ISAAC_CHUNK), t));
+    await env.DB.batch(stm);
+    return json({ ok: true });
+  }
+  return json({ error: "method" }, 405);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === "/api/isaac") return isaacApi(request, env, url);
     const secret = env.SESSION_SECRET;
     // Sin secreto: modo abierto (no bloquea nada).
     if (!secret) return env.ASSETS.fetch(request);
