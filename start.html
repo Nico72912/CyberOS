@@ -1,3 +1,4 @@
+<script src="cyberos-perf.js"></script>
 <meta name="cddbea996448badd1b0ab06832f72cfcb6aa4ebc" content="cddbea996448badd1b0ab06832f72cfcb6aa4ebc" />
 <title>CyberOS</title>
 <meta http-equiv="Cache-Control" content="max-age=31536000, public">
@@ -18,7 +19,7 @@
   updateTime2();
 
   // Call the function every second to update the time
-  setInterval(updateTime2, 1000);
+  CyPerf.every(updateTime2,1000,30000);
 </script>
     
     
@@ -380,7 +381,7 @@ color: white;
   document.getElementById("time").innerHTML = formattedTime;
   }
   
-  setInterval(updateTime, 1000); 
+  CyPerf.every(updateTime,1000,30000); 
 
   // Battery Status
   if ('getBattery' in navigator) {
@@ -433,7 +434,7 @@ color: white;
     document.getElementById("wtime").innerHTML = `${formattedTime} ${emoji}`;
   }
 
-  setInterval(updateTime, 1000);
+  CyPerf.every(updateTime,1000,30000);
   updateTime(); 
 </script>
 

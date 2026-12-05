@@ -5,6 +5,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script src="cyberos-perf.js"></script>
 <meta charset="UTF-8">
 <meta http-equiv="Cache-Control" content="max-age=31536000, public">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -1032,17 +1033,22 @@ border: 1px solid rgba(255, 255, 255, 0.15);
 
 <script>
 (function() {
-  var frames = 0, last = performance.now(), smooth = 0;
+  var frames = 0, last = performance.now(), smooth = 0, burstEnd = 0;
+  function show(raw) {
+    smooth = smooth === 0 ? raw : smooth * 0.8 + raw * 0.2;
+    var el = document.getElementById("fpsCounter");
+    if (el) el.textContent = "FPS: " + Math.round(smooth);
+  }
   function tick(now) {
     frames++;
     var delta = now - last;
     if (delta >= 1000) {
-      var raw = frames * 1000 / delta;
-      smooth = smooth === 0 ? raw : smooth * 0.8 + raw * 0.2; // smooth out spikes
-      var el = document.getElementById("fpsCounter");
-      if (el) el.textContent = "FPS: " + Math.round(smooth);
-      frames = 0;
-      last = now;
+      show(frames * 1000 / delta);
+      frames = 0; last = now;
+      if (window.CyPerf && CyPerf.on) { // modo rendimiento: mide 1 s cada 5 s
+        setTimeout(function () { frames = 0; last = performance.now(); requestAnimationFrame(tick); }, document.hidden ? 5000 : 4000);
+        return;
+      }
     }
     requestAnimationFrame(tick);
   }
@@ -2130,7 +2136,7 @@ navigator.getBattery().then(battery => {
     });
   };
   updateTime();
-  setInterval(updateTime, 1000);
+  CyPerf.every(updateTime,1000,30000);
 </script>
  
 <h2 class="battery" id="date"></h2>
@@ -2196,6 +2202,9 @@ document.getElementById('day').textContent = day;
   <button style="position:absolute; left:12px;" class="close-btn" onclick="document.getElementById('settingsDiv').style.display = 'none';">●</button>
     <h3 id="newUserBox1" style="color:white; margin:0; font-size:15px;">Settings</h3>
 </div>
+<div style="display:flex;align-items:center;justify-content:center;margin:10px 16px 0;color:#fff;font-size:13px">
+<label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="cyPerfToggle"> Modo rendimiento (menos procesos en segundo plano, para ordenadores lentos)</label></div>
+<script>(function(){var c=document.getElementById("cyPerfToggle");if(!c)return;c.checked=!!(window.CyPerf&&CyPerf.on);c.onchange=function(){CyPerf.set(c.checked);try{top.location.reload()}catch(e){location.reload()}}})();</script>
 <h2 id="newUserBox2" style="text-align: center;">Appearances</h2>
 
 
@@ -2788,7 +2797,7 @@ document.addEventListener('selectstart', e => e.preventDefault());
   document.getElementById("time").innerHTML = formattedTime;
   }
   
-  setInterval(updateTime, 1000); 
+  CyPerf.every(updateTime,1000,30000); 
 
   // Battery Status
   if ('getBattery' in navigator) {
@@ -2841,7 +2850,7 @@ document.addEventListener('selectstart', e => e.preventDefault());
     document.getElementById("wtime").innerHTML = `${formattedTime} ${emoji}`;
   }
 
-  setInterval(updateTime, 1000);
+  CyPerf.every(updateTime,1000,30000);
   updateTime(); 
 </script>
 
@@ -2978,7 +2987,7 @@ document.addEventListener('selectstart', e => e.preventDefault());
             });
           };
           ren(w.document.body);
-          new w.MutationObserver(function(){ ren(w.document.body); }).observe(w.document.body,{childList:true,subtree:true,characterData:true});
+          new w.MutationObserver((function(){var tm;return function(){ if(!CyPerf.on){ ren(w.document.body); return; } clearTimeout(tm); tm=setTimeout(function(){ ren(w.document.body); },500); }})()).observe(w.document.body,{childList:true,subtree:true,characterData:true});
         }
         if(!w.__extraGames && w.eval('typeof t9Games!=="undefined"&&t9Games.length')){
           w.__extraGames=true;
@@ -3030,7 +3039,7 @@ document.addEventListener('selectstart', e => e.preventDefault());
               };
               if(bar.id==='viewer'){ rb.style.cssText='position:absolute;top:8px;right:8px;z-index:99999'; bar.appendChild(rb); } else bar.insertBefore(rb,bar.lastElementChild);
             };
-            ensureReportBtn(); setInterval(ensureReportBtn,1000);
+            ensureReportBtn(); CyPerf.every(ensureReportBtn,1000,3000);
             // Registro de juegos abiertos (para las estadísticas del panel)
             window.__cyLog=function(name){ lastGame=String(name||'');
               cur().then(function(S){ var me=who(S); if(!me||!name) return;
@@ -3038,7 +3047,7 @@ document.addEventListener('selectstart', e => e.preventDefault());
             };
             w.eval("(function(){var o=playGame;playGame=function(g,s){try{parent.__cyLog&&parent.__cyLog(g&&(g.name||g.title||g.file_name))}catch(e){}var u=g&&(g.playUrl||g.url)||'';if(/trycloudflare\\.com|nfsmw-port-2-web\\.netlify\\.app|iker3329\\.github\\.io\\/nfsmw-webport|(^|\\/\\/)now\\.gg\\//i.test(u)){window.open(u,'_blank','popup,width=1280,height=720');return}return o.apply(this,arguments)}})();");
           }
-          setInterval(applyHidden,1000);
+          CyPerf.every(applyHidden,1000,3000);
         }
         addCustomGames(w);
       }catch(e){}
@@ -3794,7 +3803,7 @@ window.addEventListener("blur",stopAll);
   const lazy=()=>document.querySelectorAll('img:not([loading])')
     .forEach(i=>i.loading='lazy');
   lazy();
-  new MutationObserver(lazy).observe(document.body,{childList:true,subtree:true});
+  var _lt;new MutationObserver(function(){ if(!CyPerf.on){lazy();return} clearTimeout(_lt);_lt=setTimeout(lazy,400); }).observe(document.body,{childList:true,subtree:true});
 
   // ============================================
   // 10. TAB VISIBILITY
