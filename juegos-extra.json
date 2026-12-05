@@ -83,5 +83,45 @@
     "name": "Need for Speed Most Wanted",
     "playUrl": "https://iker3329.github.io/nfsmw-webport/",
     "cover": "/nfsmw.svg"
+  },
+  {
+    "name": "Deltarune",
+    "playUrl": "/wp-deltarune.html",
+    "cover": "/wp-deltarune.svg"
+  },
+  {
+    "name": "Undertale Yellow",
+    "playUrl": "/wp-undertale-yellow.html",
+    "cover": "/wp-undertale-yellow.svg"
+  },
+  {
+    "name": "Pizza Tower",
+    "playUrl": "/wp-pizza-tower.html",
+    "cover": "/wp-pizza-tower.svg"
+  },
+  {
+    "name": "Yume Nikki",
+    "playUrl": "/wp-yume-nikki.html",
+    "cover": "/wp-yume-nikki.svg"
+  },
+  {
+    "name": "Kindergarten",
+    "playUrl": "/wp-kindergarten.html",
+    "cover": "/wp-kindergarten.svg"
+  },
+  {
+    "name": "Kindergarten 2",
+    "playUrl": "/wp-kindergarten-2.html",
+    "cover": "/wp-kindergarten-2.svg"
+  },
+  {
+    "name": "Andys Apple Farm",
+    "playUrl": "/wp-andys-apple-farm.html",
+    "cover": "/wp-andys-apple-farm.svg"
+  },
+  {
+    "name": "Do Not Take This Cat Home",
+    "playUrl": "/wp-donottakethiscathome.html",
+    "cover": "/wp-donottakethiscathome.svg"
   }
 ]
