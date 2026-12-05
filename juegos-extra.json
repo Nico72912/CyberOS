@@ -37,91 +37,109 @@
   {
     "name": "That's Not My Neighbor",
     "playUrl": "/thats-not-my-neighbor.html?v=2",
-    "cover": "/thats-not-my-neighbor.svg"
+    "cover": "/thats-not-my-neighbor.svg",
+    "isNew": true
   },
   {
     "name": "ULTRAKILL",
     "playUrl": "/wp-ultrakill.html",
-    "cover": "/wp-ultrakill.svg"
+    "cover": "/wp-ultrakill.svg",
+    "isNew": true
   },
   {
     "name": "People Playground",
     "playUrl": "/wp-people-playground.html",
-    "cover": "/wp-people-playground.svg"
+    "cover": "/wp-people-playground.svg",
+    "isNew": true
   },
   {
     "name": "Slender",
     "playUrl": "/wp-slender.html",
-    "cover": "/wp-slender.svg"
+    "cover": "/wp-slender.svg",
+    "isNew": true
   },
   {
     "name": "Milkman Karlson",
     "playUrl": "/wp-milkman-karlson.html",
-    "cover": "/wp-milkman-karlson.svg"
+    "cover": "/wp-milkman-karlson.svg",
+    "isNew": true
   },
   {
     "name": "Bendy and the Ink Machine",
     "playUrl": "/wp-bendy.html",
-    "cover": "/wp-bendy.svg"
+    "cover": "/wp-bendy.svg",
+    "isNew": true
   },
   {
     "name": "Undertale",
     "playUrl": "/wp-undertale.html",
-    "cover": "/wp-undertale.svg"
+    "cover": "/wp-undertale.svg",
+    "isNew": true
   },
   {
     "name": "Hotline Miami",
     "playUrl": "/wp-hotline-miami.html",
-    "cover": "/wp-hotline-miami.svg"
+    "cover": "/wp-hotline-miami.svg",
+    "isNew": true
   },
   {
     "name": "Webfishing",
     "playUrl": "/wp-web-fishing.html",
-    "cover": "/wp-web-fishing.svg"
+    "cover": "/wp-web-fishing.svg",
+    "isNew": true
   },
   {
     "name": "Need for Speed Most Wanted",
     "playUrl": "https://iker3329.github.io/nfsmw-webport/",
-    "cover": "/nfsmw.svg"
+    "cover": "/nfsmw.svg",
+    "isNew": true
   },
   {
     "name": "Deltarune",
     "playUrl": "/wp-deltarune.html?v=3",
-    "cover": "/wp-deltarune.svg"
+    "cover": "/wp-deltarune.svg",
+    "isNew": true
   },
   {
     "name": "Undertale Yellow",
     "playUrl": "/wp-undertale-yellow.html?v=3",
-    "cover": "/wp-undertale-yellow.svg"
+    "cover": "/wp-undertale-yellow.svg",
+    "isNew": true
   },
   {
     "name": "Pizza Tower",
     "playUrl": "/wp-pizza-tower.html?v=3",
-    "cover": "/wp-pizza-tower.svg"
+    "cover": "/wp-pizza-tower.svg",
+    "isNew": true
   },
   {
     "name": "Yume Nikki",
     "playUrl": "/wp-yume-nikki.html?v=5",
-    "cover": "/wp-yume-nikki.svg"
+    "cover": "/wp-yume-nikki.svg",
+    "isNew": true
   },
   {
     "name": "Kindergarten",
     "playUrl": "/wp-kindergarten.html?v=3",
-    "cover": "/wp-kindergarten.svg"
+    "cover": "/wp-kindergarten.svg",
+    "isNew": true
   },
   {
     "name": "Kindergarten 2",
     "playUrl": "/wp-kindergarten-2.html?v=3",
-    "cover": "/wp-kindergarten-2.svg"
+    "cover": "/wp-kindergarten-2.svg",
+    "isNew": true
   },
   {
     "name": "Andys Apple Farm",
     "playUrl": "/wp-andys-apple-farm.html?v=3",
-    "cover": "/wp-andys-apple-farm.svg"
+    "cover": "/wp-andys-apple-farm.svg",
+    "isNew": true
   },
   {
     "name": "Do Not Take This Cat Home",
     "playUrl": "/wp-donottakethiscathome.html?v=3",
-    "cover": "/wp-donottakethiscathome.svg"
+    "cover": "/wp-donottakethiscathome.svg",
+    "isNew": true
   }
 ]
