@@ -2,37 +2,44 @@
   {
     "name": "Hollow Knight Silksong",
     "playUrl": "/hollow-knight-silksong.html",
-    "cover": "/hollow-knight-silksong.svg"
+    "cover": "/hollow-knight-silksong.svg",
+    "isNew": true
   },
   {
     "name": "The Binding of Isaac: Repentance",
     "playUrl": "/tboi.html",
-    "cover": "/tboi.svg"
+    "cover": "/tboi.svg",
+    "isNew": true
   },
   {
     "name": "Plants vs. Zombies 2: Gardendless",
     "playUrl": "/pvz2-gardendless.html",
-    "cover": "/pvz2-gardendless.svg"
+    "cover": "/pvz2-gardendless.svg",
+    "isNew": true
   },
   {
     "name": "Cuphead",
     "playUrl": "/cuphead.html",
-    "cover": "/cuphead.svg"
+    "cover": "/cuphead.svg",
+    "isNew": true
   },
   {
     "name": "Left 4 Dead 2",
     "playUrl": "https://liberty-responsible-feeds-page.trycloudflare.com/",
-    "cover": "/l4d2.svg"
+    "cover": "/l4d2.svg",
+    "isNew": true
   },
   {
     "name": "Plants vs. Zombies Fusion",
     "playUrl": "/pvz-fusion.html",
-    "cover": "/pvz-fusion.svg"
+    "cover": "/pvz-fusion.svg",
+    "isNew": true
   },
   {
     "name": "Roblox",
     "playUrl": "https://now.gg/en/apps/roblox-corporation/5349/roblox.html",
-    "cover": "/roblox.svg"
+    "cover": "/roblox.svg",
+    "isNew": true
   },
   {
     "name": "That's Not My Neighbor",
