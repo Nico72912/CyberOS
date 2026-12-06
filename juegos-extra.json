@@ -151,55 +151,55 @@
   },
   {
     "name": "FNAF",
-    "playUrl": "/wp-fnaf.html?g=1&v=2",
+    "playUrl": "/wp-fnaf.html?g=1&v=3",
     "cover": "/wp-fnaf.svg",
     "isNew": true
   },
   {
     "name": "FNAF 2",
-    "playUrl": "/wp-fnaf.html?g=2&v=2",
+    "playUrl": "/wp-fnaf.html?g=2&v=3",
     "cover": "/wp-fnaf-2.svg",
     "isNew": true
   },
   {
     "name": "FNAF 3",
-    "playUrl": "/wp-fnaf.html?g=3&v=2",
+    "playUrl": "/wp-fnaf.html?g=3&v=3",
     "cover": "/wp-fnaf-3.svg",
     "isNew": true
   },
   {
     "name": "FNAF 4",
-    "playUrl": "/wp-fnaf.html?g=4&v=2",
+    "playUrl": "/wp-fnaf.html?g=4&v=3",
     "cover": "/wp-fnaf-4.svg",
     "isNew": true
   },
   {
     "name": "FNAF 4 Halloween",
-    "playUrl": "/wp-fnaf.html?g=4-halloween&v=2",
+    "playUrl": "/wp-fnaf.html?g=4-halloween&v=3",
     "cover": "/wp-fnaf-4-halloween.svg",
     "isNew": true
   },
   {
     "name": "FNAF Pizzeria Simulator",
-    "playUrl": "/wp-fnaf.html?g=ps&v=2",
+    "playUrl": "/wp-fnaf.html?g=ps&v=3",
     "cover": "/wp-fnaf-pizzeria-simulator.svg",
     "isNew": true
   },
   {
     "name": "FNAF Sister Location",
-    "playUrl": "/wp-fnaf.html?g=sl&v=2",
+    "playUrl": "/wp-fnaf.html?g=sl&v=3",
     "cover": "/wp-fnaf-sister-location.svg",
     "isNew": true
   },
   {
     "name": "FNAF Ultimate Custom Night",
-    "playUrl": "/wp-fnaf.html?g=ucn&v=2",
+    "playUrl": "/wp-fnaf.html?g=ucn&v=3",
     "cover": "/wp-fnaf-ucn.svg",
     "isNew": true
   },
   {
     "name": "FNAF World",
-    "playUrl": "/wp-fnaf.html?g=w&v=2",
+    "playUrl": "/wp-fnaf.html?g=w&v=3",
     "cover": "/wp-fnaf-world.svg",
     "isNew": true
   }
