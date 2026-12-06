@@ -1,18 +1,28 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FNAF</title>
-<style>html,body{margin:0;height:100%;background:#000;color:#fff;font-family:sans-serif}#cy-load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px}</style></head>
+<style>html,body{margin:0;height:100%;background:#000;color:#fff;font-family:sans-serif}#cy-load{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;text-align:center;padding:12px;word-break:break-all}</style></head>
 <body><div id="cy-load">Cargando…</div>
 <script>
 (function(){
+/* Los juegos FNAF se piden a raw.githubusercontent.com (jsDelivr da 403 en este repo).
+   raw sirve text/plain con nosniff, así que main.js, style.css y Runtime.js se descargan como texto y se montan aquí. */
 var ok={"1":1,"2":1,"3":1,"4":1,"4-halloween":1,"ps":1,"sl":1,"ucn":1,"w":1},G=new URLSearchParams(location.search).get("g")||"1";if(!ok[G])G="1";
-var REW="(function(B){var L=location.origin;function f(u){try{var x=new URL(String(u&&u.url||u),location.href);if(/^https?:$/.test(x.protocol)&&x.origin===L&&x.pathname.indexOf(\"/api/\")!==0)return B+x.pathname.replace(/^\\//,\"\")+x.search}catch(e){}return null}function bad(u,s){try{if(/\\/$/.test(String(u).split(\"?\")[0]))return;var d=document.getElementById(\"cy-dbg\");if(!d){d=document.createElement(\"div\");d.id=\"cy-dbg\";d.style.cssText=\"position:fixed;top:0;left:0;right:0;z-index:2147483647;background:rgba(120,0,0,.9);color:#fff;font:11px monospace;padding:4px;word-break:break-all;max-height:30vh;overflow:auto\";document.body.appendChild(d)}if(d.children.length<4){var p=document.createElement(\"div\");p.textContent=\"ERROR \"+s+\" \"+u;d.appendChild(p)}}catch(e){}}var o=XMLHttpRequest.prototype.open;XMLHttpRequest.prototype.open=function(m,u){var r=f(u);if(r)arguments[1]=r;var q=this,uu=arguments[1];this.addEventListener(\"loadend\",function(){if(q.status>=400||q.status===0)bad(uu,q.status)});return o.apply(this,arguments)};var F=window.fetch;window.fetch=function(i,n){var r=f(i);if(r)i=(typeof i===\"object\"&&i.url)?new Request(r,i):r;return F.call(this,i,n).then(function(x){if(!x.ok)bad(x.url,x.status);return x},function(e){bad(r||String(i),\"fail\");throw e})}})(BASE);",BASE=("https://cdn.jsdelivr.net/gh/genizy/fnaf@7be68ae3d98c60a9a62b4164c2d61a416a0beb1a/"+G+"/"),OV=""
-function fail(e){document.getElementById("cy-load").textContent="No se pudo cargar el juego ("+e+"). "+BASE}
-function go(t){
-  var inj='<script>try{if(localStorage.getItem("cyberos_potato")===\"1\"){Object.defineProperty(window,"devicePixelRatio",{get:function(){return 1}})}}catch(e){}<\/script><base href="'+BASE+'"><script>var BASE='+JSON.stringify(BASE)+';'+REW+'<\/script><script>'+OV+'<\/script>';
-  t=/<head[^>]*>/i.test(t)?t.replace(/<head[^>]*>/i,function(m){return m+inj}):inj+t;
-  document.open();document.write(t);document.close();
-}
-function get(u,n){return fetch(u).then(function(r){if(!r.ok)throw "HTTP "+r.status;return r.text()}).catch(function(e){if(n<2)return get(u.replace("cdn.jsdelivr.net","fastly.jsdelivr.net"),n+1);throw (e&&e.message)||e||"red"})}
-get(BASE+"index.html",0).then(go).catch(fail);
+var BASE="https://raw.githubusercontent.com/genizy/fnaf/7be68ae3d98c60a9a62b4164c2d61a416a0beb1a/"+G+"/";
+var ui=document.getElementById("cy-load");
+function fail(e){ui.textContent="No se pudo cargar el juego ("+((e&&e.message)||e)+"). "+BASE}
+function get(f){return fetch(BASE+f).then(function(r){if(!r.ok)throw "HTTP "+r.status+" "+f;return r.text()})}
+function esc(s){return s.replace(/<\/script/gi,"<\\/script")}
+Promise.all([get("index.html"),get("main.js"),get("Runtime.js"),get("style.css").catch(function(){return ""})]).then(function(a){
+  var html=a[0],main=a[1],rt=a[2],css=a[3];
+  if(main.indexOf("script.src = 'Runtime.js'")<0)throw "main.js distinto";
+  main=main.replace("script.src = 'Runtime.js'","script.src = URL.createObjectURL(new Blob([window.__CYRT],{type:'text/javascript'}))");
+  window.__CYRT=rt;
+  var pot='';try{if(localStorage.getItem("cyberos_potato")==="1")pot='<script>try{Object.defineProperty(window,"devicePixelRatio",{get:function(){return 1}})}catch(e){}<\/script>'}catch(e){}
+  var head=pot+'<base href="'+BASE+'"><style>'+css+'</style>';
+  html=html.replace(/<link[^>]*>/gi,"");
+  html=html.replace(/<script[^>]*src=["']main\.js["'][^>]*><\/script>/i,function(){return "<script>"+esc(main)+"<\/script>"});
+  html=/<head[^>]*>/i.test(html)?html.replace(/<head[^>]*>/i,function(m){return m+head}):head+html;
+  document.open();document.write(html);document.close();
+}).catch(fail);
 })();
 </script></body></html>
