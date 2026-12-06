@@ -461,7 +461,7 @@ box-shadow: 2px #141414;
 animation: osOpenReal 0.32s cubic-bezier(.22,1,.36,1) forwards;
 
   }
-   #animeDiv {
+   #animeDiv, #win11Div {
   display: none;
   transform: translateY(-50px);
     padding: 10px;
@@ -975,6 +975,9 @@ border: 1px solid rgba(255, 255, 255, 0.15);
   <a onclick="movie()">
     <img src="netflix2.png">
   </a>
+  <a onclick="win11()" title="Windows 11">
+    <img src="windows11.png" alt="Windows 11" style="object-fit:cover;border-radius:22%">
+  </a>
   
 
 
@@ -1318,6 +1321,16 @@ border-top:2px solid gray;
 </div>
 
 
+<div id="win11Div">
+  <button class="close-btn" onclick="document.getElementById('win11Div').style.display = 'none';">●</button>
+  <button class="full-btn" onclick="var f=document.getElementById('win11frame');(f.requestFullscreen||f.webkitRequestFullscreen||function(){}).call(f)">●</button>
+  <h3 style="left:50%; color:white; top:-9.5px; position:absolute; transform:translateX(-50%);">Windows 11</h3>
+  <iframe id="win11frame" class="win11frame" data-src="/windows11/index.html"></iframe>
+  <style>
+    .win11frame{width:100%;height:95%;position:absolute;border:none;border-radius:0 0 15px 15px;left:0;bottom:0;border-top:2px solid gray;background:#000}
+  </style>
+</div>
+
 <div id="blkDiv">
   <button class="close-btn" onclick="document.getElementById('blkDiv').style.display = 'none';">●</button>
       <button class="full-btn" onclick="fullscreenIframeBLK()">●</button>
@@ -1436,6 +1449,11 @@ border-top:2px solid gray;
     <div class="app-icon" onclick="closeT9(); anime()">
     <img src="anime.png" style="border-radius: 200%;">
     <span>Anime</span>
+  </div>
+
+  <div class="app-icon" onclick="closeT9(); win11()">
+    <img src="windows11.png" style="object-fit:cover; border-radius: 22%;">
+    <span>Windows 11</span>
   </div>
 <script>
   function closeT9() {
@@ -2679,6 +2697,10 @@ onclick="blk()" class="icon" style="left:100px; top:120px;"> <img style="border-
   <div onclick="ro()" class="icon" style="left:100px; top:320px;"> 
     <img src="steam.png" style="border-radius:200%; ">
     <span>Cine Cloud</span> </div>
+
+  <div onclick="win11()" class="icon" style="left:100px; top:420px;">
+    <img src="windows11.png" alt="Windows 11" style="object-fit:cover; border-radius:22%;">
+    <span>Windows 11</span> </div>
  
 
 
@@ -3551,6 +3573,7 @@ document.getElementById("terminalDiv"),
 document.getElementById("emulatorDiv"),
 document.getElementById("movieDiv"),
 document.getElementById("animeDiv"),
+document.getElementById("win11Div"),
 document.getElementById("roDiv"),
 document.getElementById("settingsDiv"),
 document.getElementById("calcDiv"),
@@ -3911,7 +3934,7 @@ window.addEventListener("blur",stopAll);
 </script>
 <!-- Matomo -->
 <script>
-const toggleFns = ['animeDiv','movieDiv','musicDiv','aiDiv','wwwDiv','ChatDiv','terminalDiv','roDiv','settingsDiv','calcDiv','searchDiv','hacksDiv','emulatorDiv','collabDiv','soundDiv','adminDiv','hiddenDiv', 'browserDiv', 'blkDiv', 'settingsDiv'];
+const toggleFns = ['animeDiv','win11Div','movieDiv','musicDiv','aiDiv','wwwDiv','ChatDiv','terminalDiv','roDiv','settingsDiv','calcDiv','searchDiv','hacksDiv','emulatorDiv','collabDiv','soundDiv','adminDiv','hiddenDiv', 'browserDiv', 'blkDiv', 'settingsDiv'];
 
 toggleFns.forEach(id => {
   const div = document.getElementById(id);
@@ -3954,6 +3977,7 @@ function collab(){ openDiv('collabDiv'); }
 function sound(){ openDiv('soundDiv'); }
 function sound(){ openDiv('blkDiv'); }
 function admin(){ openDiv('adminDiv'); }
+function win11(){ var f=document.getElementById('win11frame'); if(f&&!f.getAttribute('src')) f.src=f.getAttribute('data-src'); openDiv('win11Div'); }
 </script>
 
   <!--testing part-->
