@@ -5,7 +5,7 @@
 // - /api/guest    : cookie de invitado, que solo abre la lista GUEST_PAGES.
 // - Si falta el secreto SESSION_SECRET o Firebase no está configurado, NO bloquea (para no dejarte fuera).
 
-const PUBLIC = new Set(["/login.html", "/guest.html", "/panel.html", "/firebase-config.js", "/cyberos-auth.js", "/gate.js", "/favicon.png", "/robots.txt"]);
+const PUBLIC = new Set(["/login.html", "/guest.html", "/panel.html", "/firebase-config.js", "/cyberos-auth.js", "/gate.js", "/privacy.html", "/cyberos-cookies.js", "/favicon.png", "/robots.txt"]);
 const GUEST_PAGES = new Set(["/guest.html", "/2048.html", "/tetris.html", "/wordle.html", "/pacman.html", "/snakeio.html"]);
 const USER_TTL = 12 * 3600;       // segundos que dura la cookie de usuario (como máximo)
 const GUEST_TTL = 6 * 3600;
@@ -128,16 +128,42 @@ async function isaacApi(request, env, url) {
   return json({ error: "method" }, 405);
 }
 
+// Cabeceras de seguridad para todo lo que pasa por el Worker. Sin CSP estricta ni X-Frame-Options
+// para no romper los juegos ni las incrustaciones.
+const SEC_HEADERS = {
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Permissions-Policy": "geolocation=(), payment=(), usb=()"
+};
+
+// Añade las cabeceras y mete el aviso de cookies en las páginas HTML.
+function decorate(res) {
+  const out = new Response(res.body, res);
+  for (const k in SEC_HEADERS) if (!out.headers.has(k)) out.headers.set(k, SEC_HEADERS[k]);
+  const type = out.headers.get("Content-Type") || "";
+  if (out.status === 200 && type.includes("text/html")) {
+    return new HTMLRewriter()
+      .on("body", { element(el) { el.append('<script src="/cyberos-cookies.js" defer></script>', { html: true }); } })
+      .transform(out);
+  }
+  return out;
+}
+
+async function handle(request, env) {
+  const url = new URL(request.url);
+  if (url.pathname === "/api/isaac") return isaacApi(request, env, url);
+  const secret = env.SESSION_SECRET;
+  // Sin secreto: modo abierto (no bloquea nada).
+  if (!secret) return env.ASSETS.fetch(request);
+  const cfg0 = await firebaseConfig(env, url.origin);
+  if (!cfg0 && url.pathname !== "/api/guest") return env.ASSETS.fetch(request);
+  return route(request, env, url, secret, cfg0);
+}
+
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-    if (url.pathname === "/api/isaac") return isaacApi(request, env, url);
-    const secret = env.SESSION_SECRET;
-    // Sin secreto: modo abierto (no bloquea nada).
-    if (!secret) return env.ASSETS.fetch(request);
-    const cfg0 = await firebaseConfig(env, url.origin);
-    if (!cfg0 && url.pathname !== "/api/guest") return env.ASSETS.fetch(request);
-    return route(request, env, url, secret, cfg0);
+    return decorate(await handle(request, env));
   }
 };
 
