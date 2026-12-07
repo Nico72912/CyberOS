@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#070a1f">
+<title>Privacidad y seguridad · CyberOS</title>
+<link rel="icon" href="cyberos-mark.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; background:#070a1f; color:#c9cfee; font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+  main { max-width:760px; margin:0 auto; padding:32px 18px 64px; }
+  h1 { color:#fff; font-size:1.8rem; margin:0 0 6px; }
+  h2 { color:#fff; font-size:1.2rem; margin:32px 0 8px; }
+  a { color:#a99fff; }
+  table { width:100%; border-collapse:collapse; font-size:.92rem; }
+  th, td { text-align:left; padding:8px 10px; border-bottom:1px solid #1d2252; vertical-align:top; }
+  th { color:#fff; }
+  button { cursor:pointer; border:0; background:#7c5cff; color:#fff; border-radius:9px; padding:9px 16px; font:inherit; font-weight:600; }
+  .muted { color:#8089b8; font-size:.9rem; }
+</style>
+</head>
+<body>
+<main>
+  <p><a href="/">← Volver a CyberOS</a></p>
+  <h1>Privacidad y seguridad</h1>
+  <p class="muted">Última actualización: 7 de diciembre de 2026</p>
+
+  <h2>Qué guardamos en tu navegador</h2>
+  <table>
+    <tr><th>Nombre</th><th>Para qué sirve</th><th>Tipo</th></tr>
+    <tr><td><code>cyb_s</code> (cookie)</td><td>Mantiene tu sesión iniciada (usuario o invitado). Va firmada, es solo HTTP y caduca en unas horas.</td><td>Necesaria</td></tr>
+    <tr><td><code>cyb_cookies</code> (almacenamiento local)</td><td>Recuerda si aceptaste o rechazaste este aviso.</td><td>Necesaria</td></tr>
+    <tr><td>Ajustes y partidas (almacenamiento local)</td><td>Tema, modo rendimiento, fondos, progreso de juegos, etc. Se quedan en tu navegador.</td><td>Preferencias</td></tr>
+  </table>
+  <p>Si pulsas <strong>Rechazar</strong>, CyberOS solo usa lo imprescindible para funcionar. Si pulsas <strong>Aceptar</strong>, también puede guardar preferencias opcionales.</p>
+  <p><button type="button" id="reset">Cambiar mi elección de cookies</button></p>
+
+  <h2>Cuenta y datos</h2>
+  <p>El inicio de sesión usa Firebase Authentication y Firestore (Google). Guardamos lo necesario para tu cuenta: identificador, estado de aprobación y fecha de caducidad de la prueba. Las partidas de The Binding of Isaac pueden guardarse en una base de datos de Cloudflare asociada a tu cuenta. No vendemos datos.</p>
+
+  <h2>Contenido de terceros</h2>
+  <p>Los juegos se cargan desde repositorios públicos de GitHub a través de jsDelivr. Algunas páginas de juegos incluyen contenido de terceros (por ejemplo, anuncios o analítica) que puede usar sus propias cookies; esas cookies las gestiona cada proveedor y este aviso no las controla.</p>
+
+  <h2>Seguridad</h2>
+  <p>El sitio se sirve solo por HTTPS desde Cloudflare y envía cabeceras de seguridad (HSTS, <code>X-Content-Type-Options</code>, <code>Referrer-Policy</code> y <code>Permissions-Policy</code>). La sesión va en una cookie firmada con HMAC, <code>HttpOnly</code> y <code>Secure</code>. Estas medidas protegen a quien usa la web; no son una certificación de ningún tercero.</p>
+
+  <h2>Licencia</h2>
+  <p>El código de CyberOS se distribuye bajo la licencia GNU AGPL v3 (ver <a href="https://github.com/Nico72912/CyberOS/blob/master/LICENSE">LICENSE</a>). Los juegos y recursos de terceros siguen las licencias de sus autores.</p>
+
+  <h2>Contacto</h2>
+  <p>Para pedir que se borre tu cuenta o resolver dudas, escribe al administrador del sitio.</p>
+</main>
+<script src="cyberos-cookies.js" defer></script>
+<script>
+  document.getElementById("reset").addEventListener("click", function () {
+    if (window.cyberosCookies) window.cyberosCookies.reset();
+  });
+</script>
+</body>
+</html>
