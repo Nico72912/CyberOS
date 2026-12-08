@@ -92,6 +92,18 @@
   function apiHeaders() { return st.user.getIdToken().then(function (t) { return { Authorization: "Bearer " + t }; }); }
 
   // Isaac va a Cloudflare D1 (pesa demasiado para Firestore).
+  function score(json) {                                // progreso = bytes distintos de cero (igual que el servidor)
+    try { var u = unb64(JSON.parse(json).b), n = 0; for (var i = 0; i < u.length; i++) if (u[i]) n++; return n; } catch (e) { return 0; }
+  }
+  async function takeCloud(d, k, h, hh) {
+    var g = await fetch("/api/isaac?key=" + encodeURIComponent(k), { headers: h, credentials: "same-origin" });
+    if (!g.ok) return false;
+    var o = await g.json();
+    if (await idbPut(d, k, JSON.stringify({ s: o.src || "", b: o.b }))) { st.hi[k] = hh; return true; }
+    return false;
+  }
+
+  // Isaac va a Cloudflare D1. Regla: nunca se sustituye una partida con más progreso por otra con menos.
   async function pullIdb() {
     var h = await apiHeaders(), r = await fetch("/api/isaac", { headers: h, credentials: "same-origin" });
     if (!r.ok) return;                                   // sin D1 configurado: se deja lo local tal cual
@@ -104,13 +116,14 @@
       // Si la nube perdió una partida que este dispositivo aún tiene, se vuelve a subir.
       Object.keys(local).forEach(function (k) { if (!inCloud[k]) delete st.hi[k]; });
       for (var i = 0; i < list.length; i++) {
-        var k = list[i].key, lv = local[k];
-        if (lv !== undefined && hash(lv) === list[i].h) { st.hi[k] = list[i].h; continue; }
-        if (lv !== undefined && st.hi[k] && st.hi[k] !== hash(lv)) continue;   // lo local es más reciente: se subirá
-        var g = await fetch("/api/isaac?key=" + encodeURIComponent(k), { headers: h, credentials: "same-origin" });
-        if (!g.ok) continue;
-        var o = await g.json();
-        if (await idbPut(d, k, JSON.stringify({ s: o.src || "", b: o.b }))) st.hi[k] = list[i].h;
+        var k = list[i].key, lv = local[k], ch = list[i].h;
+        if (lv === undefined) { await takeCloud(d, k, h, ch); continue; }          // aquí no hay nada: se baja
+        if (hash(lv) === ch) { st.hi[k] = ch; continue; }                          // igual
+        var ls = score(lv), cs = typeof list[i].sc === "number" ? list[i].sc : -1;
+        if (ls > cs) { st.hi[k] = ch; continue; }                                  // lo local tiene más progreso: se sube encima
+        if (ls < cs) { await takeCloud(d, k, h, ch); continue; }                   // la nube tiene más progreso: se baja
+        if (st.hi[k] === hash(lv) || !st.hi[k]) await takeCloud(d, k, h, ch);      // mismo progreso: manda la nube salvo cambios locales sin subir
+        else st.hi[k] = ch;
       }
     } finally { d.close(); }
   }
@@ -123,7 +136,10 @@
       var h = await apiHeaders(); h["Content-Type"] = "application/json";
       for (var i = 0; i < keys.length; i++) {
         var k = keys[i], o = JSON.parse(cur[k]), hh = hash(cur[k]);
-        var r = await fetch("/api/isaac?key=" + encodeURIComponent(k), { method: "PUT", headers: h, credentials: "same-origin", body: JSON.stringify({ s: o.s, b: o.b, h: hh }) });
+        var r = await fetch("/api/isaac?key=" + encodeURIComponent(k), { method: "PUT", headers: h, credentials: "same-origin", body: JSON.stringify({ s: o.s, b: o.b, h: hh, base: st.hi[k] || "" }) });
+        if (r.status === 409) {                          // la nube tiene una versión con más progreso: se baja, no se pisa
+          var c = await r.json(); await takeCloud(d, k, await apiHeaders(), c.h); continue;
+        }
         if (!r.ok) return;                               // sin D1 o sin red: se reintenta luego
         st.hi[k] = hh;
       }

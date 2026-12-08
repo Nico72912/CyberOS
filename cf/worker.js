@@ -70,7 +70,10 @@ function isActive(f) {
 // ---- Partidas de The Binding of Isaac en Cloudflare D1 (binding "DB") ----
 // GET  /api/isaac            -> lista {files:[{key,h,src}]} de la cuenta
 // GET  /api/isaac?key=K      -> {src,b} (b = bytes en base64)
-// PUT  /api/isaac?key=K      -> cuerpo JSON {s,b,h}; guarda (troceado en filas de ~1 MB)
+// PUT  /api/isaac?key=K      -> cuerpo JSON {s,b,h,sc,base}; guarda (troceado en filas de ~1 MB).
+//      Nunca pisa una partida con más progreso (sc = bytes distintos de cero) con una de menos, salvo que
+//      "base" sea la versión que el cliente acababa de bajar. Antes de sustituir se guarda la versión anterior
+//      en isaac_hist (últimas 5 por archivo).
 // Autenticación: cabecera Authorization: Bearer <idToken de Firebase>.
 const ISAAC_CHUNK = 1000000, ISAAC_MAX = 24000000;
 const tokenCache = new Map();
@@ -90,6 +93,9 @@ async function isaacUid(request, cfg) {
   tokenCache.set(tok, { uid: u.localId, exp: Date.now() + 5 * 60 * 1000 });
   return u.localId;
 }
+function scoreOf(b64) {                                   // progreso = bytes distintos de cero
+  try { const s = atob(b64); let n = 0; for (let i = 0; i < s.length; i++) if (s.charCodeAt(i) !== 0) n++; return n; } catch (e) { return 0; }
+}
 async function isaacApi(request, env, url) {
   if (!env.DB) return json({ error: "no-d1" }, 503);
   const cfg = await firebaseConfig(env, url.origin);
@@ -99,12 +105,20 @@ async function isaacApi(request, env, url) {
   if (env.SESSION_SECRET) { const role = await readRole(env.SESSION_SECRET, request); if (role !== "u" && role !== "a") return json({ error: "session" }, 403); }
   if (!isaacReady) {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS isaac_saves (uid TEXT NOT NULL, key TEXT NOT NULL, idx INTEGER NOT NULL, src TEXT, h TEXT, data TEXT NOT NULL, t INTEGER, PRIMARY KEY (uid, key, idx))").run();
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS isaac_hist (uid TEXT NOT NULL, key TEXT NOT NULL, ver INTEGER NOT NULL, idx INTEGER NOT NULL, src TEXT, h TEXT, data TEXT NOT NULL, t INTEGER, sc INTEGER, PRIMARY KEY (uid, key, ver, idx))").run();
+    try { await env.DB.prepare("ALTER TABLE isaac_saves ADD COLUMN sc INTEGER").run(); } catch (e) {}
     isaacReady = true;
   }
   const key = url.searchParams.get("key");
   if (request.method === "GET" && !key) {
-    const r = await env.DB.prepare("SELECT key, h, src FROM isaac_saves WHERE uid = ? AND idx = 0").bind(uid).all();
-    return json({ files: r.results || [] });
+    const r = await env.DB.prepare("SELECT key, h, src, sc, t FROM isaac_saves WHERE uid = ? AND idx = 0").bind(uid).all();
+    const files = r.results || [];
+    for (const f of files) if (f.sc === null || f.sc === undefined) {   // filas antiguas o restauradas: se calcula una vez
+      const d = await env.DB.prepare("SELECT data FROM isaac_saves WHERE uid = ? AND key = ? ORDER BY idx").bind(uid, f.key).all();
+      f.sc = scoreOf((d.results || []).map((x) => x.data).join(""));
+      await env.DB.prepare("UPDATE isaac_saves SET sc = ? WHERE uid = ? AND key = ?").bind(f.sc, uid, f.key).run();
+    }
+    return json({ files });
   }
   if (!key || key.length > 500) return json({ error: "key" }, 400);
   if (request.method === "GET") {
@@ -117,11 +131,28 @@ async function isaacApi(request, env, url) {
     let o; try { o = await request.json(); } catch (e) { return json({ error: "bad-json" }, 400); }
     if (!o || typeof o.b !== "string" || typeof o.h !== "string" || o.b.length > ISAAC_MAX) return json({ error: "bad-body" }, 400);
     const src = typeof o.s === "string" ? o.s.slice(0, 500) : "", t = Date.now();
-    const stm = [env.DB.prepare("DELETE FROM isaac_saves WHERE uid = ? AND key = ?").bind(uid, key)];
+    const sc = scoreOf(o.b), base = typeof o.base === "string" ? o.base : "";
+    const cur = await env.DB.prepare("SELECT h, sc FROM isaac_saves WHERE uid = ? AND key = ? AND idx = 0").bind(uid, key).first();
+    if (cur) {
+      if (cur.h === o.h) return json({ ok: true, same: true });
+      let csc = cur.sc;
+      if (csc === null || csc === undefined) {
+        const d = await env.DB.prepare("SELECT data FROM isaac_saves WHERE uid = ? AND key = ? ORDER BY idx").bind(uid, key).all();
+        csc = scoreOf((d.results || []).map((x) => x.data).join(""));
+      }
+      // Otra versión distinta y con más progreso que la que este dispositivo conocía: no se pisa.
+      if (base !== cur.h && sc < csc) return json({ error: "conflict", h: cur.h, sc: csc }, 409);
+    }
+    const stm = [];
+    if (cur) {
+      stm.push(env.DB.prepare("INSERT INTO isaac_hist (uid, key, ver, idx, src, h, data, t, sc) SELECT uid, key, ?, idx, src, h, data, t, sc FROM isaac_saves WHERE uid = ? AND key = ?").bind(t, uid, key));
+      stm.push(env.DB.prepare("DELETE FROM isaac_hist WHERE uid = ? AND key = ? AND ver NOT IN (SELECT DISTINCT ver FROM isaac_hist WHERE uid = ? AND key = ? ORDER BY ver DESC LIMIT 5)").bind(uid, key, uid, key));
+    }
+    stm.push(env.DB.prepare("DELETE FROM isaac_saves WHERE uid = ? AND key = ?").bind(uid, key));
     const n = Math.max(1, Math.ceil(o.b.length / ISAAC_CHUNK));
     for (let i = 0; i < n; i++)
-      stm.push(env.DB.prepare("INSERT INTO isaac_saves (uid, key, idx, src, h, data, t) VALUES (?, ?, ?, ?, ?, ?, ?)")
-        .bind(uid, key, i, src, o.h.slice(0, 64), o.b.slice(i * ISAAC_CHUNK, (i + 1) * ISAAC_CHUNK), t));
+      stm.push(env.DB.prepare("INSERT INTO isaac_saves (uid, key, idx, src, h, data, t, sc) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+        .bind(uid, key, i, src, o.h.slice(0, 64), o.b.slice(i * ISAAC_CHUNK, (i + 1) * ISAAC_CHUNK), t, sc));
     await env.DB.batch(stm);
     return json({ ok: true });
   }
