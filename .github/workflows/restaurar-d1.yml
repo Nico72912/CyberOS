@@ -1,0 +1,39 @@
+name: Restaurar D1 (partidas de Isaac)
+
+# Se ejecuta SOLO a mano: GitHub > Actions > "Restaurar D1" > Run workflow.
+# Necesita dos secretos del repositorio: CLOUDFLARE_API_TOKEN (permiso D1: Edit) y CLOUDFLARE_ACCOUNT_ID.
+on:
+  workflow_dispatch:
+    inputs:
+      timestamp:
+        description: "Volver a este instante (UTC), ej. 2026-12-07T11:18:00Z"
+        required: true
+        default: "2026-12-07T11:18:00Z"
+      confirmar:
+        description: "Escribe RESTAURAR para confirmar (sustituye la base de datos por la de ese instante)"
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  restaurar:
+    runs-on: ubuntu-latest
+    if: ${{ github.event.inputs.confirmar == 'RESTAURAR' }}
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Estado antes (anota el marcador por si quieres deshacer)
+        run: npx --yes wrangler@latest d1 time-travel info cyberos-db
+      - name: Restaurar
+        env:
+          TS: ${{ github.event.inputs.timestamp }}
+        run: |
+          echo "$TS" | grep -Eq '^[0-9T:.Z-]+$' || { echo "Formato de hora no válido"; exit 1; }
+          echo y | npx --yes wrangler@latest d1 time-travel restore cyberos-db --timestamp="$TS"
+      - name: Comprobar que las partidas han vuelto
+        run: npx --yes wrangler@latest d1 execute cyberos-db --remote --command "SELECT uid, key, length(data) AS tam FROM isaac_saves WHERE idx=0"
