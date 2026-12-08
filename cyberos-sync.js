@@ -99,7 +99,10 @@
     var d = await idbOpen(); if (!d) return;
     try {
       if (st.wipeIdb) { await idbClear(d); st.wipeIdb = false; }
-      var local = await idbAll(d);
+      var local = await idbAll(d), inCloud = {};
+      list.forEach(function (f) { inCloud[f.key] = 1; });
+      // Si la nube perdió una partida que este dispositivo aún tiene, se vuelve a subir.
+      Object.keys(local).forEach(function (k) { if (!inCloud[k]) delete st.hi[k]; });
       for (var i = 0; i < list.length; i++) {
         var k = list[i].key, lv = local[k];
         if (lv !== undefined && hash(lv) === list[i].h) { st.hi[k] = list[i].h; continue; }
