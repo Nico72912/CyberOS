@@ -67,6 +67,15 @@
   .msg.ok { background:rgba(70,227,162,.1); color:#a6f0d0; border:1px solid rgba(70,227,162,.3); }
   .msg.wait { background:rgba(122,109,255,.12); color:#c9c3ff; border:1px solid rgba(122,109,255,.3); }
   .hide { display:none; }
+  .linkbtn { background:none; border:0; padding:0; margin:10px 0 0; color:#a99fff; font:inherit; font-size:.84rem; cursor:pointer; text-decoration:underline; text-underline-offset:3px; }
+  .codeov { position:fixed; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(4,6,20,.8); }
+  .codeov > div { width:100%; max-width:420px; background:var(--surface); border:1px solid var(--line); border-radius:18px; padding:24px 22px; box-shadow:0 30px 80px rgba(0,0,0,.6); }
+  .codeov h3 { margin:0 0 6px; font:700 1.2rem var(--display); }
+  .codeov p { margin:0 0 14px; color:var(--muted); font-size:.9rem; }
+  .codeov code { display:block; text-align:center; font:700 1.35rem ui-monospace,Consolas,monospace; letter-spacing:.06em; padding:14px 8px; border-radius:12px; background:var(--field); border:1px solid var(--line); user-select:all; word-break:break-all; }
+  .codeov .row { display:flex; gap:10px; margin-top:16px; }
+  .codeov .row button { flex:1; padding:12px; border-radius:11px; border:1px solid var(--line); background:var(--field); color:var(--text); font:inherit; font-weight:600; cursor:pointer; }
+  .codeov .row button.main { border:0; color:#fff; background:linear-gradient(120deg,var(--indigo),var(--magenta)); }
   .guest { display:block; margin-top:16px; padding:11px; text-align:center; border:1px solid var(--line); border-radius:12px; color:var(--text); text-decoration:none; font-weight:600; font-size:.93rem; transition:background .15s, border-color .15s; }
   .guest:hover { background:rgba(255,255,255,.05); border-color:rgba(255,255,255,.2); }
   .guest small { display:block; color:var(--muted); font-weight:400; font-size:.78rem; }
@@ -115,14 +124,21 @@
         <input id="token" type="text" maxlength="20" autocomplete="off" placeholder="XXXX-XXXX-XXXX" style="text-transform:uppercase">
       </div>
 
+      <div id="recRow" class="hide">
+        <label for="rcode">Código de recuperación</label>
+        <input id="rcode" type="text" maxlength="24" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX" style="text-transform:uppercase">
+      </div>
+
       <label for="user">Usuario</label>
       <input id="user" type="text" maxlength="20" autocomplete="username" placeholder="letras, números y _ (3-20)">
 
-      <label for="pass">Contraseña</label>
+      <label for="pass" id="passLbl">Contraseña</label>
       <div class="pw">
         <input id="pass" type="password" minlength="6" autocomplete="current-password">
         <button id="eye" type="button">Mostrar</button>
       </div>
+      <button id="forgot" class="linkbtn" type="button">¿Olvidaste tu contraseña?</button>
+      <button id="backIn" class="linkbtn hide" type="button">Volver a entrar</button>
 
       <label id="consentRow" class="consent hide">
         <input id="consent" type="checkbox">
@@ -168,11 +184,30 @@
     mode = next;
     $("tabIn").classList.toggle("on", mode === "in");
     $("tabReq").classList.toggle("on", mode === "req");
-    $("nameRow").classList.toggle("hide", mode === "in");
-    $("consentRow").classList.toggle("hide", mode === "in");
-    $("submit").textContent = mode === "in" ? "Entrar" : "Crear cuenta";
+    $("nameRow").classList.toggle("hide", mode !== "req");
+    $("consentRow").classList.toggle("hide", mode !== "req");
+    $("submit").textContent = mode === "in" ? "Entrar" : mode === "rec" ? "Cambiar contraseña" : "Crear cuenta";
     $("pass").autocomplete = mode === "in" ? "current-password" : "new-password";
+    $("recRow").classList.toggle("hide", mode !== "rec");
+    $("forgot").classList.toggle("hide", mode !== "in");
+    $("backIn").classList.toggle("hide", mode !== "rec");
+    $("passLbl").textContent = mode === "rec" ? "Contraseña nueva" : "Contraseña";
+    if (mode === "rec") { $("tabIn").classList.remove("on"); $("tabReq").classList.remove("on"); }
     say("");
+  }
+  $("forgot").onclick = function () { setMode("rec"); };
+  $("backIn").onclick = function () { setMode("in"); };
+
+  // Muestra un código de recuperación una sola vez y espera a que la persona lo guarde.
+  function showCode(code, title, text) {
+    return new Promise(function (done) {
+      var ov = document.createElement("div"); ov.className = "codeov"; ov.setAttribute("role", "dialog");
+      ov.innerHTML = '<div><h3></h3><p></p><code></code><div class="row"><button type="button" id="cpy">Copiar</button><button type="button" id="okc" class="main">Ya lo guardé</button></div></div>';
+      ov.querySelector("h3").textContent = title; ov.querySelector("p").textContent = text; ov.querySelector("code").textContent = code;
+      ov.querySelector("#cpy").onclick = function () { try { navigator.clipboard.writeText(code); this.textContent = "Copiado"; } catch (e) {} };
+      ov.querySelector("#okc").onclick = function () { ov.remove(); done(); };
+      document.body.appendChild(ov);
+    });
   }
   $("tabIn").onclick = function () { setMode("in"); };
   $("tabReq").onclick = function () { setMode("req"); };
@@ -215,6 +250,25 @@
   $("form").addEventListener("submit", async function (ev) {
     ev.preventDefault();
     var user = $("user").value.trim().toLowerCase(), pass = $("pass").value;
+    if (mode === "rec") {
+      if (!CyberAuth.validUser(user)) return say("Escribe tu usuario.", "bad");
+      if (!$("rcode").value.trim()) return say("Escribe tu código de recuperación.", "bad");
+      if (pass.length < 6) return say("La contraseña nueva debe tener al menos 6 caracteres.", "bad");
+      $("submit").disabled = true; say("Cambiando la contraseña…", "wait");
+      try {
+        var rr = await fetch("/api/recovery/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: user, code: $("rcode").value, password: pass }) });
+        var rj = await rr.json().catch(function () { return {}; });
+        if (rr.ok && rj.code) {
+          say("");
+          await showCode(rj.code, "Contraseña cambiada", "Este es tu código de recuperación nuevo. El anterior ya no sirve. Guárdalo en un lugar seguro: no se vuelve a mostrar.");
+          $("rcode").value = ""; setMode("in"); say("Listo. Ya puedes entrar con la contraseña nueva.", "ok");
+        } else if (rr.status === 429) say("Demasiados intentos. Espera una hora e inténtalo otra vez.", "bad");
+        else if (rr.status === 503) say("La recuperación todavía no está activada. Pídele ayuda al administrador.", "bad");
+        else if (rj.error === "weak") say("La contraseña nueva debe tener al menos 6 caracteres.", "bad");
+        else say("Usuario o código incorrectos.", "bad");
+      } catch (e) { say("Sin conexión. Inténtalo otra vez.", "bad"); }
+      $("submit").disabled = false; return;
+    }
     if (!CyberAuth.validUser(user)) return say("El usuario debe tener 3-20 letras, números o _.", "bad");
     if (pass.length < 6) return say("La contraseña debe tener al menos 6 caracteres.", "bad");
     var code = CyberAuth.normToken($("token").value);
@@ -246,6 +300,13 @@
           });
           batch.update(tref, { usedBy: c2.user.uid, usedAt: now });
           await batch.commit();
+          // Código de recuperación: se muestra una sola vez (si el servidor no lo ofrece, se omite).
+          try {
+            var rt = await c2.user.getIdToken();
+            var rc = await fetch("/api/recovery/new", { method: "POST", headers: { Authorization: "Bearer " + rt } });
+            var rcj = rc.ok ? await rc.json() : null;
+            if (rcj && rcj.code) { CyberAuth.hideLoader(); await showCode(rcj.code, "Guarda tu código de recuperación", "Si olvidas tu contraseña, con este código y tu usuario podrás elegir una nueva. No se vuelve a mostrar."); }
+          } catch (x) {}
         } catch (e) {
           // Sin clave válida no se queda ninguna cuenta usable: se borra la recién creada.
           try { await c2.user.delete(); } catch (x) { await s.auth.signOut(); }

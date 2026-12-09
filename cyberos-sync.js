@@ -175,6 +175,7 @@
   }
 
   window.CyberSync = {
+    token: function () { return st.user ? st.user.getIdToken() : Promise.reject(new Error("no-user")); },
     // Llamar con el usuario ya validado. Espera a bajar las partidas antes de abrir el escritorio.
     start: function (user, db) {
       st.uid = user.uid; st.db = db; st.user = user;

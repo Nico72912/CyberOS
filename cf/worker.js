@@ -184,12 +184,116 @@ function decorate(res) {
 async function handle(request, env) {
   const url = new URL(request.url);
   if (url.pathname === "/api/isaac") return isaacApi(request, env, url);
+  if (url.pathname.startsWith("/api/recovery/")) return recoveryApi(request, env, url);
   const secret = env.SESSION_SECRET;
   // Sin secreto: modo abierto (no bloquea nada).
   if (!secret) return env.ASSETS.fetch(request);
   const cfg0 = await firebaseConfig(env, url.origin);
   if (!cfg0 && url.pathname !== "/api/guest") return env.ASSETS.fetch(request);
   return route(request, env, url, secret, cfg0);
+}
+
+// ---- Recuperar la cuenta con un código (D1 + cuenta de servicio de Firebase) ----
+// POST /api/recovery/new    (Bearer idToken)  -> {code}  genera/rota el código de recuperación de la cuenta
+// GET  /api/recovery/status (Bearer idToken)  -> {has}
+// POST /api/recovery/reset  {username, code, password} -> cambia la contraseña y devuelve un código nuevo
+// El secreto FIREBASE_SERVICE_ACCOUNT (JSON de la clave de cuenta de servicio) solo hace falta para "reset".
+const REC_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+function recNew() {
+  const b = crypto.getRandomValues(new Uint8Array(16));
+  let s = ""; for (let i = 0; i < 16; i++) s += REC_ALPHA[b[i] % 32];
+  return s.replace(/(.{4})(?=.)/g, "$1-");
+}
+const recNorm = (c) => String(c || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+async function recHash(uid, code) {
+  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("cyberos-rec:" + uid + ":" + recNorm(code)));
+  return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+let recReady = false, saToken = null;
+async function recDb(env) {
+  if (!recReady) {
+    await env.DB.prepare("CREATE TABLE IF NOT EXISTS recovery (uid TEXT PRIMARY KEY, username TEXT NOT NULL, hash TEXT NOT NULL, fails INTEGER NOT NULL DEFAULT 0, lock_until INTEGER NOT NULL DEFAULT 0, t INTEGER)").run();
+    await env.DB.prepare("CREATE INDEX IF NOT EXISTS recovery_user ON recovery (username)").run();
+    recReady = true;
+  }
+}
+async function adminToken(env) {
+  if (saToken && saToken.exp > Date.now() + 60000) return saToken.v;
+  const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT);
+  const b64u = (x) => btoa(typeof x === "string" ? x : String.fromCharCode(...new Uint8Array(x))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const now = Math.floor(Date.now() / 1000);
+  const head = b64u(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const body = b64u(JSON.stringify({ iss: sa.client_email, scope: "https://www.googleapis.com/auth/identitytoolkit", aud: "https://oauth2.googleapis.com/token", iat: now, exp: now + 3300 }));
+  const der = Uint8Array.from(atob(sa.private_key.replace(/-----[A-Z ]+-----/g, "").replace(/\s+/g, "")), (c) => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("pkcs8", der, { name: "RSASSA-PKCS1-v1_5", hash: "SHA-256" }, false, ["sign"]);
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(head + "." + body));
+  const r = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: "grant_type=" + encodeURIComponent("urn:ietf:params:oauth:grant-type:jwt-bearer") + "&assertion=" + head + "." + body + "." + b64u(sig)
+  });
+  const j = await r.json();
+  if (!j.access_token) throw new Error("sa-token");
+  saToken = { v: j.access_token, exp: Date.now() + 3300 * 1000 };
+  return saToken.v;
+}
+async function recoveryApi(request, env, url) {
+  if (!env.DB) return json({ error: "no-d1" }, 503);
+  const cfg = await firebaseConfig(env, url.origin);
+  if (!cfg) return json({ error: "no-firebase" }, 503);
+  await recDb(env);
+  const act = url.pathname.slice("/api/recovery/".length);
+  if (act === "new" || act === "status") {
+    const lk = await (async () => {
+      const m = (request.headers.get("Authorization") || "").match(/^Bearer (.+)$/);
+      if (!m) return null;
+      const r = await fetch("https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=" + encodeURIComponent(cfg.apiKey), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken: m[1] }) });
+      if (!r.ok) return null;
+      return ((await r.json()).users || [])[0] || null;
+    })();
+    if (!lk) return json({ error: "auth" }, 401);
+    const uid = lk.localId, username = String(lk.email || "").split("@")[0].toLowerCase();
+    if (uid === cfg.adminUid) return json({ error: "admin" }, 403);   // el administrador se recupera desde la consola de Firebase
+    if (act === "status") {
+      const r = await env.DB.prepare("SELECT 1 AS x FROM recovery WHERE uid = ?").bind(uid).first();
+      return json({ has: !!r });
+    }
+    if (request.method !== "POST") return json({ error: "method" }, 405);
+    const code = recNew();
+    await env.DB.prepare("INSERT INTO recovery (uid, username, hash, fails, lock_until, t) VALUES (?, ?, ?, 0, 0, ?) ON CONFLICT(uid) DO UPDATE SET username = excluded.username, hash = excluded.hash, fails = 0, lock_until = 0, t = excluded.t")
+      .bind(uid, username, await recHash(uid, code), Date.now()).run();
+    return json({ code });
+  }
+  if (act === "reset" && request.method === "POST") {
+    if (!env.FIREBASE_SERVICE_ACCOUNT) return json({ error: "not-configured" }, 503);
+    let o; try { o = await request.json(); } catch (e) { return json({ error: "bad-json" }, 400); }
+    const username = String((o && o.username) || "").trim().toLowerCase(), pass = String((o && o.password) || "");
+    if (!/^[a-z0-9_]{3,20}$/.test(username)) return json({ error: "bad" }, 400);
+    if (pass.length < 6 || pass.length > 128) return json({ error: "weak" }, 400);
+    const bad = () => json({ error: "bad" }, 403);
+    // El intento se cuenta ANTES de comprobar el código, de forma atómica: en paralelo no se pasan de 5.
+    const row = await env.DB.prepare("UPDATE recovery SET fails = fails + 1 WHERE username = ? AND lock_until <= ? RETURNING uid, hash, fails").bind(username, Date.now()).first();
+    if (!row) {
+      const lk = await env.DB.prepare("SELECT lock_until FROM recovery WHERE username = ?").bind(username).first();
+      if (lk && lk.lock_until > Date.now()) return json({ error: "locked", until: lk.lock_until }, 429);
+      await new Promise((r) => setTimeout(r, 300)); return bad();
+    }
+    if (row.fails > 5) {
+      await env.DB.prepare("UPDATE recovery SET fails = 0, lock_until = ? WHERE uid = ?").bind(Date.now() + 3600000, row.uid).run();
+      return json({ error: "locked" }, 429);
+    }
+    if ((await recHash(row.uid, o.code)) !== row.hash) return bad();
+    if (row.uid === cfg.adminUid) return bad();
+    const tok = await adminToken(env);
+    const up = await fetch("https://identitytoolkit.googleapis.com/v1/projects/" + encodeURIComponent(cfg.projectId) + "/accounts:update", {
+      method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok },
+      body: JSON.stringify({ localId: row.uid, password: pass, validSince: String(Math.floor(Date.now() / 1000)) })
+    });
+    if (!up.ok) return json({ error: "update-failed" }, 502);
+    const code = recNew();
+    await env.DB.prepare("UPDATE recovery SET hash = ?, fails = 0, lock_until = 0, t = ? WHERE uid = ?").bind(await recHash(row.uid, code), Date.now(), row.uid).run();
+    return json({ ok: true, code });
+  }
+  return json({ error: "method" }, 405);
 }
 
 export default {

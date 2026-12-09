@@ -40,3 +40,14 @@ Con eso, todas las páginas exigen una cookie firmada: sin pasar por el login no
 - El PIN es una segunda capa en el navegador; la seguridad real del panel es tu cuenta de administrador y las reglas de Firestore.
 - Cloudflare gratis permite unas 100.000 ejecuciones de Worker al día; las imágenes y scripts no cuentan, las páginas sí.
 - Se guardan usuario, nombre y páginas visitadas. Si hay menores, necesitas permiso de sus tutores.
+
+## Recuperar la cuenta si se olvida la contraseña
+Las cuentas no tienen correo real, así que se recuperan con un **código de recuperación** (16 caracteres, se guarda cifrado en D1).
+- Cada cuenta nueva recibe su código al registrarse (se muestra una sola vez). Las cuentas antiguas lo generan en **Ajustes → Recuperar cuenta**.
+- Quien olvida la contraseña pulsa **¿Olvidaste tu contraseña?** en `/login.html`, escribe usuario + código + contraseña nueva. El código usado deja de servir y se muestra uno nuevo. Tras 5 fallos, bloqueo de 1 hora.
+- La cuenta de administrador no se recupera así (usa la consola de Firebase).
+
+Para que el cambio de contraseña funcione hace falta **una vez** una clave de cuenta de servicio:
+1. Firebase → ⚙ **Configuración del proyecto → Cuentas de servicio → Generar nueva clave privada** (descarga un `.json`).
+2. Cloudflare → Worker `cyberos` → **Settings → Variables and Secrets → Add → Secret**: nombre `FIREBASE_SERVICE_ACCOUNT`, valor: **todo el contenido** del `.json`.
+3. Borra el `.json` descargado. Sin este secreto los códigos se generan igual, pero el cambio de contraseña responde "recuperación no activada".
