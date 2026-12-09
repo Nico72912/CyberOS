@@ -2484,7 +2484,20 @@ document.getElementById('day').textContent = day;
 })();
 </script>
  
-  <h3 style="text-align:center; color:white; font-family:sans-serif; margin:40px 0 10px;">Rendimiento</h3>
+  <h3 style="text-align:center; color:white; font-family:sans-serif; margin:40px 0 10px;">Recuperar cuenta</h3>
+<div style="display:flex; flex-direction:column; align-items:center; gap:8px; font-family:sans-serif; color:white;">
+    <span id="cyRecInfo" style="font-size:12px; color:#9aa3c7; max-width:300px; text-align:center;">Con un código de recuperación puedes cambiar tu contraseña si la olvidas.</span>
+    <button id="cyRecBtn" style="padding:8px 14px; border-radius:8px; border:1px solid rgba(255,255,255,.25); background:rgba(255,255,255,.08); color:white; cursor:pointer; font:inherit;">Generar código nuevo</button>
+    <code id="cyRecCode" style="display:none; padding:10px 12px; border-radius:8px; background:rgba(0,0,0,.35); font-size:16px; letter-spacing:.05em; user-select:all;"></code>
+</div>
+<script>(function(){var b=document.getElementById("cyRecBtn"),c=document.getElementById("cyRecCode"),i=document.getElementById("cyRecInfo");if(!b)return;
+function S(){try{return top.CyberSync}catch(e){return null}}
+var s=S();if(!s||!s.token){b.style.display="none";i.textContent="Disponible al entrar con tu cuenta.";return}
+s.token().then(function(t){return fetch("/api/recovery/status",{headers:{Authorization:"Bearer "+t}})}).then(function(r){return r.ok?r.json():null}).then(function(j){if(j&&j.has)i.textContent="Ya tienes un código guardado. Si generas uno nuevo, el anterior deja de servir."}).catch(function(){});
+b.onclick=function(){if(b.dataset.busy)return;b.dataset.busy="1";b.textContent="Generando…";
+S().token().then(function(t){return fetch("/api/recovery/new",{method:"POST",headers:{Authorization:"Bearer "+t}})}).then(function(r){return r.ok?r.json():Promise.reject()}).then(function(j){c.textContent=j.code;c.style.display="block";i.textContent="Guárdalo en un lugar seguro: no se vuelve a mostrar.";b.textContent="Generar código nuevo"}).catch(function(){i.textContent="No se pudo generar el código. Inténtalo más tarde.";b.textContent="Generar código nuevo"}).then(function(){delete b.dataset.busy})}})();</script>
+
+<h3 style="text-align:center; color:white; font-family:sans-serif; margin:40px 0 10px;">Rendimiento</h3>
 <div style="display:flex; flex-direction:column; align-items:center; gap:8px; padding:10px;">
   <label style="display:flex; align-items:center; gap:10px; color:white; font-family:sans-serif; font-size:14px; cursor:pointer;">
     <input type="checkbox" id="cyPerfToggle" style="width:18px; height:18px; cursor:pointer;"> Modo rendimiento
