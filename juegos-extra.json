@@ -19,7 +19,7 @@
   },
   {
     "name": "Cuphead",
-    "playUrl": "/cuphead.html",
+    "playUrl": "/cuphead.html?v=2",
     "cover": "/cuphead.svg",
     "isNew": true
   },
@@ -73,7 +73,7 @@
   },
   {
     "name": "Bendy and the Ink Machine",
-    "playUrl": "/wp-bendy.html",
+    "playUrl": "/wp-bendy.html?v=2",
     "cover": "/wp-bendy.svg",
     "isNew": true
   },
