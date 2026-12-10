@@ -254,7 +254,7 @@
     $("userBox").innerHTML = users.length ? "<table><tr><th>Usuario</th><th>Nombre</th><th>Estado</th><th>Acceso</th><th>Última conexión</th><th></th></tr>" + users.map(function (u) {
       var btns = (u.status === "approved" ? "<button class='bad' data-a='blocked' data-id='" + u.id + "'>Bloquear</button> " : "") +
         "<button data-a='act' data-name='" + esc(u.username) + "'>Ver actividad</button> <button class='ok' data-a='d30' data-id='" + u.id + "'>+30 días</button> <button data-a='unl' data-id='" + u.id + "'>Ilimitado</button>";
-      return "<tr><td>" + esc(u.username) + "</td><td>" + esc(u.name) + "</td><td><span class='tag " + esc(u.status) + "'>" + esc(u.status) + "</span></td><td>" + expText(u) + "</td><td>" + when(u.lastSeen) + "</td><td>" + btns + " <button data-a='delete' data-id='" + u.id + "'>Borrar</button></td></tr>";
+      return "<tr><td>" + esc(u.username) + "</td><td>" + esc(u.name) + "</td><td><span class='tag " + esc(u.status) + "'>" + esc(u.status) + "</span></td><td>" + expText(u) + "</td><td>" + when(u.lastSeen) + "</td><td>" + btns + " <button data-a='rec' data-id='" + u.id + "'>Código de recuperación</button> <button data-a='delete' data-id='" + u.id + "'>Borrar</button></td></tr>";
     }).join("") + "</table>" : "<div class='empty'>Aún no hay usuarios.</div>";
   }
 
@@ -265,6 +265,7 @@
     if (a === "act") { $("actUser").value = b.dataset.name; $("actWarn").checked = false; renderActs(); $("actBox").scrollIntoView({ behavior: "smooth" }); return; }
     if (a === "copy") { navigator.clipboard && navigator.clipboard.writeText(pretty(id)); b.textContent = "Copiada"; return; }
     if (a === "deltok") { if (confirm("¿Borrar esta clave?")) S.db.collection("tokens").doc(id).delete(); return; }
+    if (a === "rec") return recoveryCode(id, b);
     if (a === "d30") return addDays(id, 30);
     if (a === "unl") return S.db.collection("users").doc(id).update({ status: "approved", unlimited: true });
     if (a === "delete") {
@@ -272,6 +273,23 @@
       S.db.collection("users").doc(id).delete();
     } else setStatus(id, a);
   });
+
+  // Genera un código de recuperación para alguien que perdió la contraseña.
+  async function recoveryCode(id, btn) {
+    var u = users.find(function (x) { return x.id === id; }) || {};
+    if (!confirm("¿Generar un código para «" + u.username + "»?\n\nSu código anterior dejará de valer. Hazlo solo si estás seguro de que te lo pide esa persona.")) return;
+    btn.disabled = true;
+    try {
+      var r = await fetch("/api/recovery/admin", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + (await S.auth.currentUser.getIdToken()) }, body: JSON.stringify({ uid: id }) });
+      var j = await r.json();
+      if (!r.ok) {
+        var why = { "not-configured": "Falta el secreto FIREBASE_SERVICE_ACCOUNT en Cloudflare.", "no-user": "Esa cuenta ya no existe en Firebase.", "admin": "La cuenta de administrador se recupera desde Firebase.", "auth": "Vuelve a iniciar sesión en el panel." };
+        return alert(why[j.error] || "No se pudo generar (" + (j.error || r.status) + ").");
+      }
+      prompt("Código para el usuario «" + j.username + "». Cópialo ahora, no se volverá a mostrar. Lo usa en «¿Olvidaste tu contraseña?».", j.code);
+    } catch (e) { alert("No se pudo conectar. Inténtalo otra vez."); }
+    finally { btn.disabled = false; }
+  }
 
   // Deja constancia de quién (con cuenta) intenta abrir el panel sin ser administrador.
   async function logAttempt(user) {

@@ -45,6 +45,7 @@ Con eso, todas las páginas exigen una cookie firmada: sin pasar por el login no
 Las cuentas no tienen correo real, así que se recuperan con un **código de recuperación** (16 caracteres, se guarda cifrado en D1).
 - Cada cuenta nueva recibe su código al registrarse (se muestra una sola vez). Las cuentas antiguas lo generan en **Ajustes → Recuperar cuenta**.
 - Quien olvida la contraseña pulsa **¿Olvidaste tu contraseña?** en `/login.html`, escribe usuario + código + contraseña nueva. El código usado deja de servir y se muestra uno nuevo. Tras 5 fallos, bloqueo de 1 hora.
+- Si alguien perdió la contraseña y el código: en `/panel.html` → **Usuarios** → **Código de recuperación**, y pásale el código solo si estás seguro de quién es.
 - La cuenta de administrador no se recupera así (usa la consola de Firebase).
 
 Para que el cambio de contraseña funcione hace falta **una vez** una clave de cuenta de servicio:

@@ -197,7 +197,8 @@ async function handle(request, env) {
 // POST /api/recovery/new    (Bearer idToken)  -> {code}  genera/rota el código de recuperación de la cuenta
 // GET  /api/recovery/status (Bearer idToken)  -> {has}
 // POST /api/recovery/reset  {username, code, password} -> cambia la contraseña y devuelve un código nuevo
-// El secreto FIREBASE_SERVICE_ACCOUNT (JSON de la clave de cuenta de servicio) solo hace falta para "reset".
+// POST /api/recovery/admin  (Bearer idToken del administrador) {uid} -> {code, username} código para otra cuenta
+// El secreto FIREBASE_SERVICE_ACCOUNT (JSON de la clave de cuenta de servicio) hace falta para "reset" y "admin".
 const REC_ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 function recNew() {
   const b = crypto.getRandomValues(new Uint8Array(16));
@@ -210,6 +211,12 @@ async function recHash(uid, code) {
   return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 let recReady = false, saToken = null;
+// Guarda el código de una cuenta. El nombre es único en Firebase: se quitan restos de cuentas borradas con el mismo.
+async function recSave(env, uid, username, code) {
+  await env.DB.prepare("DELETE FROM recovery WHERE username = ? AND uid <> ?").bind(username, uid).run();
+  await env.DB.prepare("INSERT INTO recovery (uid, username, hash, fails, lock_until, t) VALUES (?, ?, ?, 0, 0, ?) ON CONFLICT(uid) DO UPDATE SET username = excluded.username, hash = excluded.hash, fails = 0, lock_until = 0, t = excluded.t")
+    .bind(uid, username, await recHash(uid, code), Date.now()).run();
+}
 async function recDb(env) {
   if (!recReady) {
     await env.DB.prepare("CREATE TABLE IF NOT EXISTS recovery (uid TEXT PRIMARY KEY, username TEXT NOT NULL, hash TEXT NOT NULL, fails INTEGER NOT NULL DEFAULT 0, lock_until INTEGER NOT NULL DEFAULT 0, t INTEGER)").run();
@@ -242,7 +249,7 @@ async function recoveryApi(request, env, url) {
   if (!cfg) return json({ error: "no-firebase" }, 503);
   await recDb(env);
   const act = url.pathname.slice("/api/recovery/".length);
-  if (act === "new" || act === "status") {
+  if (act === "new" || act === "status" || act === "admin") {
     const lk = await (async () => {
       const m = (request.headers.get("Authorization") || "").match(/^Bearer (.+)$/);
       if (!m) return null;
@@ -251,6 +258,25 @@ async function recoveryApi(request, env, url) {
       return ((await r.json()).users || [])[0] || null;
     })();
     if (!lk) return json({ error: "auth" }, 401);
+    if (act === "admin") {
+      if (!cfg.adminUid || lk.localId !== cfg.adminUid) return json({ error: "forbidden" }, 403);
+      if (request.method !== "POST") return json({ error: "method" }, 405);
+      if (!env.FIREBASE_SERVICE_ACCOUNT) return json({ error: "not-configured" }, 503);
+      let o; try { o = await request.json(); } catch (e) { return json({ error: "bad-json" }, 400); }
+      const target = String((o && o.uid) || "");
+      if (!target || target.length > 128) return json({ error: "bad" }, 400);
+      if (target === cfg.adminUid) return json({ error: "admin" }, 403);
+      // El nombre se toma de Firebase Authentication, no de la ficha (que escribe el propio usuario).
+      const r = await fetch("https://identitytoolkit.googleapis.com/v1/projects/" + encodeURIComponent(cfg.projectId) + "/accounts:lookup", {
+        method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + (await adminToken(env)) }, body: JSON.stringify({ localId: [target] })
+      });
+      if (!r.ok) return json({ error: "lookup-failed" }, 502);
+      const u = ((await r.json()).users || [])[0];
+      if (!u) return json({ error: "no-user" }, 404);
+      const name = String(u.email || "").split("@")[0].toLowerCase(), code = recNew();
+      await recSave(env, target, name, code);
+      return json({ code, username: name });
+    }
     const uid = lk.localId, username = String(lk.email || "").split("@")[0].toLowerCase();
     if (uid === cfg.adminUid) return json({ error: "admin" }, 403);   // el administrador se recupera desde la consola de Firebase
     if (act === "status") {
@@ -259,8 +285,7 @@ async function recoveryApi(request, env, url) {
     }
     if (request.method !== "POST") return json({ error: "method" }, 405);
     const code = recNew();
-    await env.DB.prepare("INSERT INTO recovery (uid, username, hash, fails, lock_until, t) VALUES (?, ?, ?, 0, 0, ?) ON CONFLICT(uid) DO UPDATE SET username = excluded.username, hash = excluded.hash, fails = 0, lock_until = 0, t = excluded.t")
-      .bind(uid, username, await recHash(uid, code), Date.now()).run();
+    await recSave(env, uid, username, code);
     return json({ code });
   }
   if (act === "reset" && request.method === "POST") {
