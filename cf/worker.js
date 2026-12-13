@@ -175,6 +175,7 @@ function decorate(res, env) {
   const out = new Response(res.body, res);
   for (const k in SEC_HEADERS) if (!out.headers.has(k)) out.headers.set(k, SEC_HEADERS[k]);
   const type = out.headers.get("Content-Type") || "";
+  if (/^(text\/(html|css|javascript|plain)|application\/javascript)\s*$/i.test(type)) out.headers.set("Content-Type", type.trim() + "; charset=utf-8");
   if (out.status === 200 && type.includes("text/html")) {
     return new HTMLRewriter()
       .on("body", { element(el) { el.append('<script src="/cyberos-cookies.js" defer></script>', { html: true });
