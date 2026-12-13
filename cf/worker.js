@@ -5,7 +5,7 @@
 // - /api/guest    : cookie de invitado, que solo abre la lista GUEST_PAGES.
 // - Si falta el secreto SESSION_SECRET o Firebase no está configurado, NO bloquea (para no dejarte fuera).
 
-const PUBLIC = new Set(["/sitemap.xml", "/llms.txt", "/login.html", "/guest.html", "/panel.html", "/firebase-config.js", "/cyberos-auth.js", "/gate.js", "/privacy.html", "/cyberos-cookies.js", "/favicon.png", "/robots.txt"]);
+const PUBLIC = new Set(["/sitemap.xml", "/llms.txt", "/login.html", "/guest.html", "/panel.html", "/firebase-config.js", "/cyberos-auth.js", "/gate.js", "/privacy.html", "/aviso-legal.html", "/cyberos-cookies.js", "/favicon.png", "/robots.txt"]);
 const GUEST_PAGES = new Set(["/guest.html", "/2048.html", "/tetris.html", "/wordle.html", "/pacman.html", "/snakeio.html"]);
 const USER_TTL = 12 * 3600;       // segundos que dura la cookie de usuario (como máximo)
 const GUEST_TTL = 6 * 3600;
@@ -171,13 +171,16 @@ const SEC_HEADERS = {
 };
 
 // Añade las cabeceras y mete el aviso de cookies en las páginas HTML.
-function decorate(res) {
+function decorate(res, env) {
   const out = new Response(res.body, res);
   for (const k in SEC_HEADERS) if (!out.headers.has(k)) out.headers.set(k, SEC_HEADERS[k]);
   const type = out.headers.get("Content-Type") || "";
   if (out.status === 200 && type.includes("text/html")) {
     return new HTMLRewriter()
-      .on("body", { element(el) { el.append('<script src="/cyberos-cookies.js" defer></script>', { html: true }); } })
+      .on("body", { element(el) { el.append('<script src="/cyberos-cookies.js" defer></script>', { html: true });
+        // Analíticas sin cookies de Cloudflare: solo si defines el secreto/variable CF_BEACON_TOKEN.
+        if (env && env.CF_BEACON_TOKEN && /^[a-f0-9]{16,64}$/i.test(env.CF_BEACON_TOKEN))
+          el.append('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "' + env.CF_BEACON_TOKEN + '"}\'></script>', { html: true }); } })
       .transform(out);
   }
   return out;
@@ -326,7 +329,7 @@ async function recoveryApi(request, env, url) {
 
 export default {
   async fetch(request, env) {
-    return decorate(await handle(request, env));
+    return decorate(await handle(request, env), env);
   }
 };
 
