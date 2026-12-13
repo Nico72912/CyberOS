@@ -5,7 +5,13 @@
   // Base de datos D1 para las partidas de The Binding of Isaac. Wrangler la crea sola en el primer despliegue.
   "d1_databases": [{ "binding": "DB" }],
   // Token público de Cloudflare Web Analytics (es visible en el código de cada página, no es un secreto).
-  "vars": { "CF_BEACON_TOKEN": "fd7c259ff76b4adaa3e25751b511e82f" },
+  "vars": {
+    "CF_BEACON_TOKEN": "fd7c259ff76b4adaa3e25751b511e82f",
+    // Backblaze B2 (nombres públicos; las claves van como secretos en Cloudflare: B2_KEY_ID, B2_APP_KEY, B2_BK_KEY_ID, B2_BK_APP_KEY)
+    "B2_BUCKET": "cyberos-n72-usuarios",
+    "B2_BK_BUCKET": "cyberos-n72-backups",
+    "B2_ENDPOINT": "s3.us-east-005.backblazeb2.com"
+  },
   // Registros del Worker (Observabilidad). Se declaran aquí para que cada despliegue no los apague.
   "observability": {
     "enabled": false,
