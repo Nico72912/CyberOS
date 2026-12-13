@@ -4,6 +4,8 @@
   "compatibility_date": "2026-11-01",
   // Base de datos D1 para las partidas de The Binding of Isaac. Wrangler la crea sola en el primer despliegue.
   "d1_databases": [{ "binding": "DB" }],
+  // Token público de Cloudflare Web Analytics (es visible en el código de cada página, no es un secreto).
+  "vars": { "CF_BEACON_TOKEN": "fd7c259ff76b4adaa3e25751b511e82f" },
   // Registros del Worker (Observabilidad). Se declaran aquí para que cada despliegue no los apague.
   "observability": {
     "enabled": false,
