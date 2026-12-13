@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#070a1f">
 <title>CyberOS · Entrar o crear tu cuenta en el escritorio web</title>
 <meta name="description" content="CyberOS es un escritorio completo dentro del navegador, con ventanas, juegos y herramientas. Entra con tu usuario o prueba como invitado.">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
 <link rel="canonical" href="https://cyberos.n72.workers.dev/login.html">
 <meta property="og:type" content="website">
 <meta property="og:title" content="CyberOS · Un escritorio completo en tu navegador">
@@ -258,6 +260,7 @@
     if (!CyberAuth.isActive(data)) { await s.auth.signOut(); return say("Tu acceso ha caducado. Pide una clave nueva al administrador.", "bad"); }
     CyberAuth.showLoader("Entrando…");
     await CyberAuth.serverSession(user);
+    try { sessionStorage.setItem("cyb_intro", String(data.name || data.username || (user.email || "").split("@")[0] || "").slice(0, 30)); } catch (e) {}
     location.replace("class.html");
   }
 

@@ -90,6 +90,8 @@
 
     <h2>Juegos reportados</h2>
     <div class="box" id="repBox"></div>
+    <h2>Peticiones de juegos</h2>
+    <div class="box" id="reqBox"></div>
     <div class="box" id="hidBox" style="margin-top:10px"></div>
 
     <h2>Juegos de Steam</h2>
@@ -443,7 +445,13 @@
   // ---- Reportes de juegos rotos ----
   function renderReports() {
     var by = {};
-    reports.forEach(function (r) { var k = slug(r.game); (by[k] = by[k] || { game: r.game, users: [], ids: [] }); by[k].users.push(r.username); by[k].ids.push(r.id); });
+    var reqs = reports.filter(function (r) { return String(r.game).indexOf("💡") === 0; });
+    $("reqBox").innerHTML = !reqs.length ? "<div class='empty'>Nadie ha pedido juegos todavía.</div>" : reqs.map(function (r) {
+      return "<div style='display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap'><b style='flex:1;min-width:160px'>" + esc(String(r.game).slice(2)) + "</b><span style='color:var(--muted);font-size:.8rem'>" + esc(r.username) + " · " + when(r.ts) + "</span><button type='button' data-rq='" + esc(r.id) + "'>Hecho / descartar</button></div>";
+    }).join("");
+    $("reqBox").querySelectorAll("[data-rq]").forEach(function (b) { b.onclick = function () { S.db.collection("reports").doc(b.getAttribute("data-rq")).delete(); }; });
+    var rep = reports.filter(function (r) { return String(r.game).indexOf("💡") !== 0; });
+    rep.forEach(function (r) { var k = slug(r.game); (by[k] = by[k] || { game: r.game, users: [], ids: [] }); by[k].users.push(r.username); by[k].ids.push(r.id); });
     var hid = {}; hiddenList.forEach(function (h) { hid[h.id] = 1; });
     var keys = Object.keys(by).sort(function (a, b) { return by[b].users.length - by[a].users.length; });
     $("repBox").innerHTML = !keys.length ? "<div class='empty'>Nadie ha reportado juegos rotos.</div>" : keys.map(function (k) {

@@ -5,7 +5,7 @@
 // - /api/guest    : cookie de invitado, que solo abre la lista GUEST_PAGES.
 // - Si falta el secreto SESSION_SECRET o Firebase no está configurado, NO bloquea (para no dejarte fuera).
 
-const PUBLIC = new Set(["/sitemap.xml", "/llms.txt", "/login.html", "/guest.html", "/panel.html", "/firebase-config.js", "/cyberos-auth.js", "/gate.js", "/privacy.html", "/aviso-legal.html", "/cyberos-cookies.js", "/favicon.png", "/robots.txt"]);
+const PUBLIC = new Set(["/manifest.webmanifest", "/sitemap.xml", "/llms.txt", "/login.html", "/guest.html", "/panel.html", "/firebase-config.js", "/cyberos-auth.js", "/gate.js", "/privacy.html", "/aviso-legal.html", "/cyberos-cookies.js", "/favicon.png", "/robots.txt"]);
 const GUEST_PAGES = new Set(["/guest.html", "/2048.html", "/tetris.html", "/wordle.html", "/pacman.html", "/snakeio.html"]);
 const USER_TTL = 12 * 3600;       // segundos que dura la cookie de usuario (como máximo)
 const GUEST_TTL = 6 * 3600;

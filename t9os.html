@@ -6,6 +6,7 @@
 <html lang="en">
 <head>
 <script src="cyberos-perf.js"></script>
+<script src="cyberos-skin.js"></script>
 <meta charset="UTF-8">
 <meta http-equiv="Cache-Control" content="max-age=31536000, public">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -2506,6 +2507,10 @@ S().token().then(function(t){return fetch("/api/recovery/new",{method:"POST",hea
 </div>
 <script>(function(){var c=document.getElementById("cyPerfToggle");if(!c)return;c.checked=!!(window.CyPerf&&CyPerf.on);c.onchange=function(){CyPerf.set(c.checked);try{top.location.reload()}catch(e){location.reload()}}})();</script>
 
+<h3 style="text-align:center; color:white; font-family:sans-serif; margin:40px 0 10px;">Tema</h3>
+<div id="cyThemes" style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; padding:10px;"></div>
+<script>(function(){var box=document.getElementById("cyThemes");if(!box)return;var T=[["default","Original","#3b2fe0,#c026d3"],["neon","Neón","#00c2ff,#00ff9d"],["oceano","Océano","#0a5cff,#00c2ff"],["atardecer","Atardecer","#ff5e3a,#ff2d95"],["bosque","Bosque","#10b981,#84cc16"],["mono","Mono","#6b7280,#d1d5db"]];var cur=function(){try{return localStorage.getItem("mi_tema")||"default"}catch(e){return"default"}};function draw(){box.innerHTML="";T.forEach(function(t){var b=document.createElement("button");b.type="button";b.textContent=t[1];b.style.cssText="cursor:pointer;border:2px solid "+(cur()===t[0]?"#fff":"transparent")+";border-radius:12px;padding:10px 14px;color:#fff;font:600 13px sans-serif;background:linear-gradient(120deg,"+t[2]+")";b.onclick=function(){CySkin.set(t[0]);draw()};box.appendChild(b)})}draw()})();</script>
+
   <h3 style="text-align:center; color:white; font-family:sans-serif; margin:40px 0 10px;">Panic Key</h3>
 
 <div style="display:flex; flex-direction:column; align-items:center; gap:14px; padding:10px;">
@@ -3041,7 +3046,7 @@ document.addEventListener('selectstart', e => e.preventDefault());
         }
         if(!w.__favsInj && w.eval('typeof t9Games!=="undefined"&&t9Games.length')){
           w.__favsInj=true;
-          var fs=w.document.createElement('script'); fs.src='/steam-favs.js?v=1'; w.document.body.appendChild(fs);
+          var fs=w.document.createElement('script'); fs.src='/steam-favs.js?v=2'; w.document.body.appendChild(fs);
         }
         if(!w.__extras){
           w.__extras=true;
