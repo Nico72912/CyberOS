@@ -45,8 +45,21 @@
         (document.body || document.documentElement).appendChild(el);
       }
       el.classList.remove("off"); el.querySelector("p").textContent = text || "Cargando…";
+      // Por si algo se queda colgado: a los 8 s aparecen salidas para no quedarse atrapado.
+      clearTimeout(window.__cybLW);
+      window.__cybLW = setTimeout(function () {
+        var e = loaderEl(); if (!e || e.classList.contains("off") || e.querySelector(".cyb-help")) return;
+        e.querySelector("p").textContent = "Está tardando más de lo normal…";
+        var h = document.createElement("div"); h.className = "cyb-help"; h.style.cssText = "display:flex;gap:10px;flex-wrap:wrap;justify-content:center";
+        [["Reintentar", function () { location.reload(); }], ["Volver al inicio de sesión", function () { location.href = "login.html"; }]].forEach(function (b) {
+          var x = document.createElement("button"); x.type = "button"; x.textContent = b[0]; x.onclick = b[1];
+          x.style.cssText = "background:#1b2236;color:#e8ecf6;border:1px solid #3a4565;border-radius:10px;padding:9px 14px;font:600 13px system-ui,sans-serif;cursor:pointer"; h.appendChild(x);
+        });
+        e.appendChild(h);
+      }, 8000);
     },
     hideLoader: function () {
+      clearTimeout(window.__cybLW);
       var el = loaderEl(); if (!el) return;
       el.classList.add("off"); setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 450);
     },
