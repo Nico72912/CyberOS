@@ -2507,6 +2507,52 @@ S().token().then(function(t){return fetch("/api/recovery/new",{method:"POST",hea
 </div>
 <script>(function(){var c=document.getElementById("cyPerfToggle");if(!c)return;c.checked=!!(window.CyPerf&&CyPerf.on);c.onchange=function(){CyPerf.set(c.checked);try{top.location.reload()}catch(e){location.reload()}}})();</script>
 
+<h3 style="text-align:center; color:white; font-family:sans-serif; margin:40px 0 10px;">Cuenta y datos</h3>
+<div id="cyAcct" style="display:flex; flex-direction:column; align-items:center; gap:10px; padding:10px; font-family:sans-serif; color:white; font-size:14px;">
+  <b>Cambiar contraseña</b>
+  <input id="cyPwCur" type="password" placeholder="Contraseña actual" autocomplete="current-password" style="width:240px;padding:9px;border-radius:8px;border:1px solid #444;background:#1b2036;color:#fff">
+  <input id="cyPwNew" type="password" placeholder="Contraseña nueva (6+ caracteres)" autocomplete="new-password" style="width:240px;padding:9px;border-radius:8px;border:1px solid #444;background:#1b2036;color:#fff">
+  <button id="cyPwGo" type="button" style="cursor:pointer;border:0;border-radius:10px;padding:9px 16px;background:#4da3ff;color:#04101f;font-weight:700">Cambiar contraseña</button>
+  <span id="cyPwMsg" style="font-size:12px;min-height:1.2em;text-align:center;max-width:300px"></span>
+  <b style="margin-top:14px">Copia de seguridad de partidas</b>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
+    <button id="cyBkOut" type="button" style="cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:#2b3050;color:#fff;font-weight:600">⬇ Descargar copia</button>
+    <button id="cyBkIn" type="button" style="cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:#2b3050;color:#fff;font-weight:600">⬆ Restaurar copia</button>
+  </div>
+  <input id="cyBkFile" type="file" accept="application/json,.json" style="display:none">
+  <span id="cyBkMsg" style="font-size:12px;color:rgba(255,255,255,.55);text-align:center;max-width:320px">Incluye las partidas guardadas en este navegador. The Binding of Isaac ya está en la nube.</span>
+  <b style="margin-top:14px">Juegos guardados en este equipo</b>
+  <span id="cyCacheInfo" style="font-size:12px;color:rgba(255,255,255,.55);text-align:center;max-width:320px"></span>
+  <button id="cyCacheClr" type="button" style="cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:#4a2430;color:#fff;font-weight:600">🗑 Borrar descargas</button>
+</div>
+<script>(function(){
+  var $=function(i){return document.getElementById(i)};
+  var skip=function(k){return /^(cyb|cyberos|firebase|__|_ga|gtm)/i.test(k)||k.length>500};
+  $("cyPwGo").onclick=async function(){
+    var m=$("cyPwMsg"),cur=$("cyPwCur").value,nw=$("cyPwNew").value;m.style.color="#ff9a9a";
+    if(!cur||nw.length<6){m.textContent="Escribe tu contraseña actual y una nueva de 6 o más caracteres.";return}
+    try{var S=await top.CyberAuth.ready(),u=S.auth.currentUser,fb=top.firebase;
+      await u.reauthenticateWithCredential(fb.auth.EmailAuthProvider.credential(u.email,cur));await u.updatePassword(nw);
+      m.style.color="#8fe3a5";m.textContent="Contraseña cambiada.";$("cyPwCur").value="";$("cyPwNew").value=""}
+    catch(e){var c=e&&e.code||"";m.textContent=/wrong-password|invalid-credential|invalid-login/.test(c)?"La contraseña actual no es correcta.":/weak/.test(c)?"La contraseña nueva es demasiado débil.":/too-many/.test(c)?"Demasiados intentos. Espera unos minutos.":"No se pudo cambiar. Vuelve a iniciar sesión e inténtalo otra vez."}
+  };
+  $("cyBkOut").onclick=function(){var o={v:1,t:Date.now(),ls:{}};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(!skip(k)){var v=localStorage.getItem(k);if(v!==null&&v.length<=300000)o.ls[k]=v}}}catch(e){}
+    var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:"application/json"}));a.download="cyberos-copia-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();
+    $("cyBkMsg").textContent="Copia descargada ("+Object.keys(o.ls).length+" elementos). Guárdala en un lugar seguro."};
+  $("cyBkIn").onclick=function(){$("cyBkFile").click()};
+  $("cyBkFile").onchange=function(){var f=this.files[0];this.value="";if(!f)return;var r=new FileReader();r.onload=function(){
+    try{var o=JSON.parse(r.result);if(!o||o.v!==1||typeof o.ls!=="object")throw 0;var ks=Object.keys(o.ls).filter(function(k){return !skip(k)&&typeof o.ls[k]==="string"&&o.ls[k].length<=300000});
+      if(!ks.length)throw 0;if(!confirm("Se restaurarán "+ks.length+" elementos de la copia y sustituirán los actuales. ¿Continuar?"))return;
+      ks.forEach(function(k){localStorage.setItem(k,o.ls[k])});$("cyBkMsg").textContent="Copia restaurada. Recargando…";setTimeout(function(){try{top.location.reload()}catch(e){location.reload()}},900)}
+    catch(e){$("cyBkMsg").textContent="Ese archivo no es una copia válida de CyberOS."}};r.readAsText(f)};
+  var mob=/Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent),info=$("cyCacheInfo");
+  async function refresh(){if(mob){info.textContent="En el móvil no se guardan juegos en el equipo.";$("cyCacheClr").style.display="none";return}
+    try{var e=await navigator.storage.estimate(),n=0;for(var c of ["cyb-games-v1","cuphead-cache-v2"]){if(await caches.has(c))n++}
+      info.textContent="Los juegos grandes se guardan aquí para abrir más rápido. Ocupan unos "+Math.round((e.usage||0)/1048576)+" MB.";}catch(x){info.textContent="Los juegos grandes se guardan en este equipo para abrir más rápido."}}
+  $("cyCacheClr").onclick=async function(){if(!confirm("¿Borrar los juegos guardados? La próxima vez se descargarán otra vez."))return;try{await caches.delete("cyb-games-v1");await caches.delete("cuphead-cache-v2")}catch(e){}refresh()};
+  refresh();
+})();</script>
+
 <h3 style="text-align:center; color:white; font-family:sans-serif; margin:40px 0 10px;">Animación de entrada</h3>
 <div id="cyIntroOpt" style="display:flex; flex-wrap:wrap; justify-content:center; gap:8px; padding:10px;"></div>
 <script>(function(){var box=document.getElementById("cyIntroOpt");if(!box)return;var O=[["full","Completa"],["short","Corta"],["off","Desactivada"]];var cur=function(){try{return localStorage.getItem("mi_intro")||"full"}catch(e){return"full"}};function draw(){box.innerHTML="";O.forEach(function(o){var b=document.createElement("button");b.type="button";b.textContent=o[1];b.style.cssText="cursor:pointer;border:2px solid "+(cur()===o[0]?"#fff":"transparent")+";border-radius:12px;padding:10px 14px;color:#fff;font:600 13px sans-serif;background:#2b3050";b.onclick=function(){try{localStorage.setItem("mi_intro",o[0])}catch(e){}draw()};box.appendChild(b)})}draw()})();</script>

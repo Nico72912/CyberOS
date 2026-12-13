@@ -67,6 +67,50 @@
     });
   }
 
+  // Buscador (Ctrl + K, o el botón 🔍): abre en una pestaña nueva los juegos añadidos por CyberOS.
+  var games = null;
+  function openSearch() {
+    if (document.getElementById("cyb-search")) return;
+    var o = document.createElement("div"); o.id = "cyb-search";
+    o.style.cssText = "position:fixed;inset:0;z-index:2147483647;background:rgba(3,4,20,.72);display:flex;justify-content:center;align-items:flex-start;padding:12vh 14px 0;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)";
+    var box = document.createElement("div"); box.style.cssText = "width:min(520px,100%);background:#10152e;border:1px solid #3a4565;border-radius:16px;box-shadow:0 20px 70px rgba(0,0,0,.6);overflow:hidden;font:15px system-ui,sans-serif;color:#e8ecf6";
+    var inp = document.createElement("input"); inp.placeholder = "Buscar un juego…"; inp.autocomplete = "off";
+    inp.style.cssText = "width:100%;box-sizing:border-box;padding:15px 18px;background:none;border:0;border-bottom:1px solid #2a3150;color:inherit;font:inherit;outline:none";
+    var list = document.createElement("div"); list.style.cssText = "max-height:50vh;overflow:auto";
+    var hint = document.createElement("div"); hint.style.cssText = "padding:8px 16px;font-size:12px;color:#7f89b3"; hint.textContent = "Enter para abrir · Esc para cerrar";
+    box.append(inp, list, hint); o.appendChild(box); document.body.appendChild(o);
+    var sel = 0, shown = [];
+    function close() { o.remove(); document.removeEventListener("keydown", onKey, true); }
+    function go(g) { close(); window.open(g.playUrl, "_blank"); }
+    function draw() {
+      var q = inp.value.trim().toLowerCase(), all = games || [];
+      shown = (q ? all.filter(function (g) { return g.name.toLowerCase().indexOf(q) >= 0; }) : all).slice(0, 30); sel = Math.min(sel, Math.max(0, shown.length - 1));
+      list.innerHTML = ""; if (!shown.length) { var n = document.createElement("div"); n.style.cssText = "padding:16px;color:#8a93bd"; n.textContent = games ? "Sin resultados" : "Cargando…"; list.appendChild(n); return; }
+      shown.forEach(function (g, i) {
+        var r = document.createElement("div"); r.textContent = g.name; r.style.cssText = "padding:11px 18px;cursor:pointer;background:" + (i === sel ? "#1f2a55" : "none");
+        r.onmouseenter = function () { sel = i; draw(); }; r.onclick = function () { go(g); }; list.appendChild(r);
+      });
+    }
+    function onKey(e) {
+      if (e.key === "Escape") { e.preventDefault(); close(); }
+      else if (e.key === "ArrowDown") { e.preventDefault(); sel = Math.min(sel + 1, shown.length - 1); draw(); }
+      else if (e.key === "ArrowUp") { e.preventDefault(); sel = Math.max(sel - 1, 0); draw(); }
+      else if (e.key === "Enter" && shown[sel]) { e.preventDefault(); go(shown[sel]); }
+    }
+    document.addEventListener("keydown", onKey, true); o.addEventListener("click", function (e) { if (e.target === o) close(); });
+    inp.addEventListener("input", function () { sel = 0; draw(); });
+    draw(); inp.focus();
+    if (!games) fetch("/juegos-extra.json", { cache: "no-cache" }).then(function (r) { return r.json(); }).then(function (j) {
+      games = (Array.isArray(j) ? j : []).filter(function (g) { return g && g.name && g.playUrl; }).sort(function (a, b) { return a.name.localeCompare(b.name); }); draw();
+    }).catch(function () { games = []; draw(); });
+  }
+  function addSearch() {
+    whenBody(function () {
+      floatBtn("cyb-search-btn", "🔍", "background:#1b2236;color:#e8ecf6;border:1px solid #3a4565;opacity:.9;", { x: 100, y: -52 }, openSearch);
+      document.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); } });
+    });
+  }
+
   // Aviso de novedades (una vez por versión, se lee de novedades.json).
   function showNews() {
     fetch("/novedades.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (n) {
@@ -131,6 +175,7 @@
       if (CyberAuth.isAdmin(user)) addAdminButton();
       try { localStorage.setItem("cyb_name", (user.email || "").split("@")[0]); } catch (e) {}
       addLogoutButton(s);
+      addSearch();
       showNews();
       CyberAuth.logVisit(s.auth, s.db, user);
     } catch (e) {

@@ -69,7 +69,7 @@
     }
   }
 
-  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js?m=" + (/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || (matchMedia("(pointer:coarse)").matches && screen.width < 1100) ? "1" : "0")).catch(() => {});
 
   window.addEventListener("DOMContentLoaded", () => {
     const preset = localStorage.getItem("cloak_preset") || "default";
