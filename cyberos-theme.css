@@ -105,3 +105,10 @@ button { font-family:var(--cy-display); }
 
 /* Sin app de música: se oculta el reproductor mini y el panel */
 #musicNav, .musicNav, #musicDiv { display:none !important; }
+
+/* ---- Temas de color (se eligen en Ajustes → Tema; se guardan en localStorage "mi_tema") ---- */
+html[data-cytheme="neon"]     { --cy-indigo:#00c2ff; --cy-magenta:#00ff9d; --cy-ink:#02130f; --cy-glass:rgba(2,24,22,.58); --cy-glass-strong:rgba(2,18,16,.85); --cy-line:rgba(120,255,220,.2); }
+html[data-cytheme="oceano"]   { --cy-indigo:#0a5cff; --cy-magenta:#00c2ff; --cy-ink:#020b1f; --cy-glass:rgba(4,22,52,.58); --cy-glass-strong:rgba(3,15,38,.85); --cy-line:rgba(140,200,255,.2); }
+html[data-cytheme="atardecer"]{ --cy-indigo:#ff5e3a; --cy-magenta:#ff2d95; --cy-ink:#1a0712; --cy-glass:rgba(44,12,28,.58); --cy-glass-strong:rgba(34,8,20,.86); --cy-line:rgba(255,170,150,.2); }
+html[data-cytheme="bosque"]   { --cy-indigo:#10b981; --cy-magenta:#84cc16; --cy-ink:#04120a; --cy-glass:rgba(8,32,20,.58); --cy-glass-strong:rgba(5,24,14,.86); --cy-line:rgba(150,230,170,.2); }
+html[data-cytheme="mono"]     { --cy-indigo:#6b7280; --cy-magenta:#d1d5db; --cy-ink:#0a0a0a; --cy-glass:rgba(24,24,24,.6); --cy-glass-strong:rgba(14,14,14,.88); --cy-line:rgba(255,255,255,.18); }
