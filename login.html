@@ -4,7 +4,16 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#070a1f">
-<title>CyberOS · Entrar</title>
+<title>CyberOS · Entrar o crear tu cuenta en el escritorio web</title>
+<meta name="description" content="CyberOS es un escritorio completo dentro del navegador, con ventanas, juegos y herramientas. Entra con tu usuario o prueba como invitado.">
+<link rel="canonical" href="https://cyberos.n72.workers.dev/login.html">
+<meta property="og:type" content="website">
+<meta property="og:title" content="CyberOS · Un escritorio completo en tu navegador">
+<meta property="og:description" content="Ventanas, juegos y herramientas sin instalar nada. Entra con tu usuario o prueba como invitado.">
+<meta property="og:url" content="https://cyberos.n72.workers.dev/login.html">
+<meta property="og:image" content="https://cyberos.n72.workers.dev/logo.png">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://cyberos.n72.workers.dev/logo.png">
 <link rel="icon" href="cyberos-mark.svg" type="image/svg+xml">
 <link rel="shortcut icon" href="favicon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -79,7 +88,9 @@
   .guest { display:block; margin-top:16px; padding:11px; text-align:center; border:1px solid var(--line); border-radius:12px; color:var(--text); text-decoration:none; font-weight:600; font-size:.93rem; transition:background .15s, border-color .15s; }
   .guest:hover { background:rgba(255,255,255,.05); border-color:rgba(255,255,255,.2); }
   .guest small { display:block; color:var(--muted); font-weight:400; font-size:.78rem; }
-  .foot { margin:16px 0 0; font-size:.76rem; color:#6e77a4; text-align:center; }
+  .foot { margin:16px 0 0; font-size:.78rem; color:#98a1cc; text-align:center; }
+  .foot a { color:#b9b0ff; }
+  .hp { position:absolute; left:-9999px; width:1px; height:1px; overflow:hidden; }
   :focus-visible { outline:2px solid #a99fff; outline-offset:2px; }
 
   @media (max-width:860px) {
@@ -92,7 +103,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="brand"><img src="cyberos-mark.svg" alt=""><b>CyberOS</b></div>
+  <header class="brand"><img src="cyberos-mark.svg" alt=""><b>CyberOS</b><nav aria-label="Principal" style="margin-left:auto;font-size:.85rem"><a href="/guest.html" style="color:#b9b0ff">Invitado</a> · <a href="/privacy.html" style="color:#b9b0ff">Privacidad</a></nav></header>
 
   <section class="hero" aria-label="Qué es CyberOS">
     <h1 id="clock">--:--</h1>
@@ -117,6 +128,7 @@
     </div>
 
     <form id="form" autocomplete="on">
+      <div class="hp" aria-hidden="true"><label for="website">No rellenar</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
       <div id="nameRow" class="hide">
         <label for="name">Tu nombre</label>
         <input id="name" type="text" maxlength="40" autocomplete="name">
@@ -152,8 +164,10 @@
     <a class="guest" href="guest.html">Probar como invitado<small>5 juegos, sin cuenta</small></a>
     <p class="foot">Para crear una cuenta necesitas una clave. Pídesela al administrador.</p>
   </main>
+  <footer class="foot" style="grid-column:1/-1;margin:0 0 18px"><a href="/privacy.html">Política de privacidad</a> · <a href="/guest.html">Modo invitado</a></footer>
 </div>
 
+<script src="cyberos-cookies.js" defer></script>
 <script src="firebase-config.js"></script>
 <script src="cyberos-auth.js"></script>
 <script>
@@ -275,6 +289,7 @@
     if (mode === "req") {
       if (!$("name").value.trim()) return say("Escribe tu nombre.", "bad");
       if (!code) return say("Escribe tu clave de acceso.", "bad");
+      if ($("website").value) return say("No se pudo completar la solicitud.", "bad");
       if (!$("consent").checked) return say("Tienes que aceptar el aviso para continuar.", "bad");
     }
     $("submit").disabled = true; say("");

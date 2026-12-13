@@ -1,0 +1,8 @@
+# CyberOS
+
+> Escritorio web con ventanas, juegos y herramientas que funciona dentro del navegador. El acceso es con usuario y contraseña (sin correo) o en modo invitado con 5 juegos.
+
+## Páginas públicas
+- [Entrar o crear cuenta](https://cyberos.n72.workers.dev/login.html): inicio de sesión; las cuentas se crean con una clave del administrador.
+- [Modo invitado](https://cyberos.n72.workers.dev/guest.html): 5 juegos sin cuenta.
+- [Privacidad y seguridad](https://cyberos.n72.workers.dev/privacy.html): qué se guarda en el navegador y cómo funciona la cookie de sesión.

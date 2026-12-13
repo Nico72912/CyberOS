@@ -5,7 +5,7 @@
 // - /api/guest    : cookie de invitado, que solo abre la lista GUEST_PAGES.
 // - Si falta el secreto SESSION_SECRET o Firebase no está configurado, NO bloquea (para no dejarte fuera).
 
-const PUBLIC = new Set(["/login.html", "/guest.html", "/panel.html", "/firebase-config.js", "/cyberos-auth.js", "/gate.js", "/privacy.html", "/cyberos-cookies.js", "/favicon.png", "/robots.txt"]);
+const PUBLIC = new Set(["/sitemap.xml", "/llms.txt", "/login.html", "/guest.html", "/panel.html", "/firebase-config.js", "/cyberos-auth.js", "/gate.js", "/privacy.html", "/cyberos-cookies.js", "/favicon.png", "/robots.txt"]);
 const GUEST_PAGES = new Set(["/guest.html", "/2048.html", "/tetris.html", "/wordle.html", "/pacman.html", "/snakeio.html"]);
 const USER_TTL = 12 * 3600;       // segundos que dura la cookie de usuario (como máximo)
 const GUEST_TTL = 6 * 3600;
@@ -164,6 +164,8 @@ async function isaacApi(request, env, url) {
 const SEC_HEADERS = {
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
   "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "SAMEORIGIN",
+  "Content-Security-Policy": "frame-ancestors 'self'",
   "Referrer-Policy": "strict-origin-when-cross-origin",
   "Permissions-Policy": "geolocation=(), payment=(), usb=()"
 };
@@ -183,6 +185,7 @@ function decorate(res) {
 
 async function handle(request, env) {
   const url = new URL(request.url);
+  if (url.protocol === "http:") { url.protocol = "https:"; return Response.redirect(url.toString(), 301); }
   if (url.pathname === "/api/isaac") return isaacApi(request, env, url);
   if (url.pathname.startsWith("/api/recovery/")) return recoveryApi(request, env, url);
   const secret = env.SESSION_SECRET;

@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://cyberos.n72.workers.dev/sitemap.xml
