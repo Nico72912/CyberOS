@@ -129,7 +129,23 @@ var loadingText = document.querySelector("#loading-text");
       }
       return parts;
     }
+    function heavyWarning() {
+      return new Promise((resolve) => {
+        const phone = /Android|iPhone|iPad|Mobile/i.test(navigator.userAgent);
+        const low = navigator.deviceMemory && navigator.deviceMemory < 8;
+        const d = document.createElement("div");
+        d.style.cssText = "position:fixed;inset:0;z-index:99;background:#0b0b0b;color:#eee;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:24px;text-align:center;font:16px/1.5 system-ui,sans-serif";
+        d.innerHTML = "<b style='font-size:20px'>Cuphead es un juego muy pesado</b><span style='max-width:420px'>Descarga unos 2,1 GB y necesita un ordenador potente con 8 GB de RAM o más y pocas pestañas abiertas. " +
+          (phone ? "<b>En el móvil no funciona.</b> " : "") + (low ? "Tu navegador indica que tienes poca memoria, así que puede cerrarse. " : "") + "¿Quieres continuar?</span>" +
+          "<div style='display:flex;gap:10px'><button id='hvBack' style='padding:10px 18px;border-radius:9px;border:1px solid #555;background:none;color:#eee;font:inherit;cursor:pointer'>Volver</button>" +
+          "<button id='hvGo' style='padding:10px 18px;border-radius:9px;border:0;background:#c9a227;color:#111;font:inherit;font-weight:700;cursor:pointer'>Continuar</button></div>";
+        document.body.appendChild(d);
+        d.querySelector("#hvGo").onclick = () => { d.remove(); resolve(); };
+        d.querySelector("#hvBack").onclick = () => { if (history.length > 1) history.back(); else d.querySelector("span").textContent = "Puedes cerrar esta pestaña."; };
+      });
+    }
     (async () => {
+      await heavyWarning();
       let urls;
       try {
       urls = await Promise.all([

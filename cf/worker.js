@@ -189,6 +189,7 @@ function decorate(res, env) {
 async function handle(request, env) {
   const url = new URL(request.url);
   if (url.protocol === "http:") { url.protocol = "https:"; return Response.redirect(url.toString(), 301); }
+  if (url.pathname === "/api/logout") return json({ ok: true }, 200, { "Set-Cookie": cookieHeader("", 0) });
   if (url.pathname === "/api/isaac") return isaacApi(request, env, url);
   if (url.pathname.startsWith("/api/recovery/")) return recoveryApi(request, env, url);
   const secret = env.SESSION_SECRET;

@@ -13,16 +13,77 @@
     if (e.target && e.target.tagName === "IFRAME") { frameLoaded = true; if (onFrame) onFrame(); }
   }, true);
 
-  // Botón flotante que solo ve el administrador y lleva al panel.
-  function addAdminButton() {
-    var go = function () {
-      if (document.getElementById("cyb-admin-btn")) return;
-      var a = document.createElement("a");
-      a.id = "cyb-admin-btn"; a.href = "panel.html"; a.textContent = "⚙ Admin";
-      a.style.cssText = "position:fixed;right:12px;bottom:12px;z-index:2147483647;background:#4da3ff;color:#04101f;font:700 13px system-ui,sans-serif;padding:9px 13px;border-radius:99px;text-decoration:none;box-shadow:0 4px 18px rgba(0,0,0,.4)";
-      document.body.appendChild(a);
+  // Botones flotantes que se pueden arrastrar a cualquier sitio (la posición se recuerda).
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function floatBtn(id, label, css, defPos, onClick) {
+    if (document.getElementById(id)) return;
+    var b = document.createElement("button");
+    b.id = id; b.type = "button"; b.textContent = label;
+    b.style.cssText = "position:fixed;z-index:2147483647;border:0;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;font:700 13px system-ui,sans-serif;padding:9px 13px;border-radius:99px;box-shadow:0 4px 18px rgba(0,0,0,.4);" + css;
+    var pos; try { pos = JSON.parse(lsGet("cyb_pos_" + id)); } catch (e) {}
+    pos = pos || defPos;
+    var place = function (x, y) {
+      x = Math.max(0, Math.min(window.innerWidth - b.offsetWidth, x));
+      y = Math.max(0, Math.min(window.innerHeight - b.offsetHeight, y));
+      b.style.left = x + "px"; b.style.top = y + "px"; b.style.right = "auto"; b.style.bottom = "auto"; return { x: x, y: y };
     };
-    if (document.body) go(); else document.addEventListener("DOMContentLoaded", go);
+    document.body.appendChild(b);
+    place(pos.x < 0 ? window.innerWidth + pos.x - b.offsetWidth : pos.x, pos.y < 0 ? window.innerHeight + pos.y - b.offsetHeight : pos.y);
+    var sx, sy, ox, oy, moved = false, drag = false;
+    b.addEventListener("pointerdown", function (e) {
+      drag = true; moved = false; sx = e.clientX; sy = e.clientY; ox = b.offsetLeft; oy = b.offsetTop;
+      try { b.setPointerCapture(e.pointerId); } catch (x) {}
+    });
+    b.addEventListener("pointermove", function (e) {
+      if (!drag) return;
+      if (Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) > 6) moved = true;
+      if (moved) place(ox + e.clientX - sx, oy + e.clientY - sy);
+    });
+    b.addEventListener("pointerup", function () {
+      if (!drag) return; drag = false;
+      if (moved) lsSet("cyb_pos_" + id, JSON.stringify({ x: b.offsetLeft, y: b.offsetTop })); else onClick();
+    });
+    window.addEventListener("resize", function () { place(b.offsetLeft, b.offsetTop); });
+  }
+  function whenBody(f) { if (document.body) f(); else document.addEventListener("DOMContentLoaded", f); }
+
+  // Botón de administrador: solo lo ve el administrador. Se arrastra; mantenerlo no lo abre.
+  function addAdminButton() {
+    whenBody(function () {
+      floatBtn("cyb-admin-btn", "⚙ Admin", "background:#4da3ff;color:#04101f;", { x: -12, y: -52 }, function () { location.href = "panel.html"; });
+    });
+  }
+
+  // Cerrar sesión (todos los usuarios).
+  function addLogoutButton(s) {
+    whenBody(function () {
+      floatBtn("cyb-logout-btn", "⎋ Salir", "background:#1b2236;color:#e8ecf6;border:1px solid #3a4565;font-weight:600;opacity:.9;", { x: 12, y: -52 }, async function () {
+        if (!confirm("¿Cerrar sesión?")) return;
+        try { await s.auth.signOut(); } catch (e) {}
+        try { await fetch("/api/logout", { method: "POST", credentials: "same-origin" }); } catch (e) {}
+        location.replace("login.html");
+      });
+    });
+  }
+
+  // Aviso de novedades (una vez por versión, se lee de novedades.json).
+  function showNews() {
+    fetch("/novedades.json", { cache: "no-cache" }).then(function (r) { return r.ok ? r.json() : null; }).then(function (n) {
+      if (!n || !n.id || lsGet("cyb_news") === n.id) return;
+      whenBody(function () {
+        var b = document.createElement("div");
+        b.style.cssText = "position:fixed;top:12px;right:12px;max-width:300px;z-index:2147483646;background:#101a33;color:#e8ecf6;border:1px solid #2f4a8a;font:14px/1.4 system-ui,sans-serif;padding:12px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)";
+        var h = document.createElement("b"); h.textContent = "🆕 " + (n.titulo || "Novedades"); b.appendChild(h);
+        var ul = document.createElement("ul"); ul.style.cssText = "margin:6px 0 0;padding-left:18px";
+        (n.items || []).slice(0, 6).forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
+        b.appendChild(ul);
+        var x = document.createElement("button"); x.textContent = "Entendido";
+        x.style.cssText = "margin-top:8px;background:#4da3ff;color:#04101f;border:0;border-radius:8px;padding:5px 10px;font:600 13px system-ui,sans-serif;cursor:pointer";
+        x.onclick = function () { b.remove(); lsSet("cyb_news", n.id); };
+        b.appendChild(x); document.body.appendChild(b);
+      });
+    }).catch(function () {});
   }
 
   // Aviso unos días antes de que caduque la cuenta, y cierre automático al caducar.
@@ -68,6 +129,8 @@
       if (frameLoaded || !document.querySelector("iframe")) done();
       else { CyberAuth.showLoader("Abriendo CyberOS…"); onFrame = done; setTimeout(done, 6000); }
       if (CyberAuth.isAdmin(user)) addAdminButton();
+      addLogoutButton(s);
+      showNews();
       CyberAuth.logVisit(s.auth, s.db, user);
     } catch (e) {
       toLogin();
