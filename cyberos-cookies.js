@@ -33,7 +33,7 @@
       '<a href="/privacy.html" style="color:#a99fff">política de privacidad</a>.</p>' +
       '<div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap">' +
       '<button type="button" data-c="necessary" style="cursor:pointer;border:1px solid #3a4190;background:transparent;color:#dfe3ff;border-radius:9px;padding:8px 14px;font:inherit">Rechazar</button>' +
-      '<button type="button" data-c="all" style="cursor:pointer;border:0;background:#7c5cff;color:#fff;border-radius:9px;padding:8px 16px;font:inherit;font-weight:600">Aceptar</button></div>';
+      '<button type="button" data-c="all" style="cursor:pointer;border:0;background:#6844e8;color:#fff;border-radius:9px;padding:8px 16px;font:inherit;font-weight:600">Aceptar</button></div>';
     box.addEventListener("click", function (e) {
       var c = e.target && e.target.getAttribute && e.target.getAttribute("data-c");
       if (!c) return;
