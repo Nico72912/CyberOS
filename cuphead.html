@@ -99,6 +99,8 @@ var loadingText = document.querySelector("#loading-text");
       let cache = null;
       try {
         await caches.delete("cuphead-cache"); // copia antigua, podia estar rota
+        if (/Android|iPhone|iPad|iPod|Mobi/i.test(navigator.userAgent) || (matchMedia("(pointer:coarse)").matches && screen.width < 1100)) throw 0; // en móvil no se guarda nada
+        try { navigator.storage.persist(); } catch (e) {}
         cache = await caches.open("cuphead-cache-v2");
         const hit = await cache.match(cacheKey);
         if (hit) {

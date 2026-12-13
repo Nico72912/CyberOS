@@ -486,9 +486,16 @@
     });
     function card(t, v) { return "<div style='flex:1;min-width:120px;background:rgba(255,255,255,.05);border-radius:12px;padding:10px 12px'><div style='font-size:1.4rem;font-weight:700'>" + v + "</div><div style='font-size:.8rem;color:var(--muted)'>" + t + "</div></div>"; }
     function list(map, none) { var k = top(map, 8); return k.length ? k.map(function (n) { return "<div style='display:flex;justify-content:space-between;gap:10px;padding:3px 0'><span>" + esc(n) + "</span><b>" + map[n] + "</b></div>"; }).join("") : "<span style='color:var(--muted)'>" + none + "</span>"; }
+    var days = [], perDay = {};
+    for (var di = 13; di >= 0; di--) { var dd = new Date(now - di * day), key = dd.toISOString().slice(0, 10); days.push(key); perDay[key] = {}; }
+    acts.forEach(function (a) { var t = a.ts && a.ts.toMillis ? a.ts.toMillis() : 0; if (!t || !a.username) return; var k2 = new Date(t).toISOString().slice(0, 10); if (perDay[k2]) perDay[k2][a.username] = 1; });
+    var counts = days.map(function (k2) { return Object.keys(perDay[k2]).length; }), mx = Math.max.apply(null, counts.concat([1]));
+    var chart = "<div style='color:var(--muted);font-size:.85rem;margin-bottom:6px'>Usuarios distintos por día (últimos 14 días)</div><div style='display:flex;align-items:flex-end;gap:4px;height:90px;margin-bottom:6px'>" +
+      counts.map(function (c, i) { return "<div title='" + days[i] + ": " + c + "' style='flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%'><span style='font-size:.65rem;color:var(--muted)'>" + c + "</span><div style='width:100%;height:" + Math.max(3, Math.round(c / mx * 62)) + "px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#8b6bff,#c026d3)'></div></div>"; }).join("") +
+      "</div><div style='display:flex;justify-content:space-between;color:var(--muted);font-size:.65rem;margin-bottom:16px'><span>" + days[0].slice(5) + "</span><span>" + days[13].slice(5) + "</span></div>";
     $("statsBox").innerHTML = "<div style='display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px'>" +
       card("Cuentas activas", active) + card("Caducan en 7 días", soon) + card("Visitas (24 h)", v24) + card("Visitas (7 días)", v7) + card("Usuarios distintos (7 días)", Object.keys(visitors).length) + "</div>" +
-      "<div style='display:flex;gap:24px;flex-wrap:wrap'><div style='flex:1;min-width:220px'><div style='color:var(--muted);font-size:.85rem;margin-bottom:6px'>Juegos más abiertos</div>" + list(g, "Aún sin datos (se empieza a contar ahora).") + "</div>" +
+      chart + "<div style='display:flex;gap:24px;flex-wrap:wrap'><div style='flex:1;min-width:220px'><div style='color:var(--muted);font-size:.85rem;margin-bottom:6px'>Juegos más abiertos</div>" + list(g, "Aún sin datos (se empieza a contar ahora).") + "</div>" +
       "<div style='flex:1;min-width:220px'><div style='color:var(--muted);font-size:.85rem;margin-bottom:6px'>Usuarios más activos</div>" + list(u, "Sin actividad.") + "</div></div>" +
       "<div style='color:var(--muted);font-size:.75rem;margin-top:10px'>Basado en las últimas 1500 acciones registradas.</div>";
   }

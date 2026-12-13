@@ -1,11 +1,9 @@
 {
-  "id": "2026-12-14b",
+  "id": "2026-12-14c",
   "titulo": "Novedades",
   "items": [
-    "Animación de entrada más épica; sale siempre al abrir CyberOS.",
-    "Ajustes → Animación de entrada: completa, corta o desactivada.",
-    "Sonido opcional con el botón 🔇 de la animación.",
-    "Instala CyberOS como app desde el menú del navegador.",
-    "Steam: Seguir jugando, favoritos en la nube y botón para pedir juegos."
+    "Ajustes → Cuenta y datos: cambiar contraseña y copia de seguridad de partidas.",
+    "Ctrl + K (o el botón 🔍) para buscar un juego.",
+    "En ordenador, los juegos grandes se guardan para abrir más rápido."
   ]
 }
