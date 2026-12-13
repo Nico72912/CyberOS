@@ -129,6 +129,7 @@
       if (frameLoaded || !document.querySelector("iframe")) done();
       else { CyberAuth.showLoader("Abriendo CyberOS…"); onFrame = done; setTimeout(done, 6000); }
       if (CyberAuth.isAdmin(user)) addAdminButton();
+      try { localStorage.setItem("cyb_name", (user.email || "").split("@")[0]); } catch (e) {}
       addLogoutButton(s);
       showNews();
       CyberAuth.logVisit(s.auth, s.db, user);

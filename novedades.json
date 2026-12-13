@@ -1,11 +1,11 @@
 {
-  "id": "2026-12-14",
+  "id": "2026-12-14b",
   "titulo": "Novedades",
   "items": [
-    "Nueva animación al entrar.",
+    "Animación de entrada más épica; sale siempre al abrir CyberOS.",
+    "Ajustes → Animación de entrada: completa, corta o desactivada.",
+    "Sonido opcional con el botón 🔇 de la animación.",
     "Instala CyberOS como app desde el menú del navegador.",
-    "Steam: Seguir jugando, favoritos en la nube y botón para pedir juegos.",
-    "Temas de color en Ajustes.",
-    "Nuevo juego: Happy Sheepies."
+    "Steam: Seguir jugando, favoritos en la nube y botón para pedir juegos."
   ]
 }

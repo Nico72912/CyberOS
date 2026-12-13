@@ -252,7 +252,7 @@
 
   // Entra si la cuenta está vigente; si no, cierra la sesión y avisa.
   async function afterLogin(s, user) {
-    if (CyberAuth.isAdmin(user)) { CyberAuth.showLoader("Entrando al panel…"); await CyberAuth.serverSession(user); return location.replace("panel.html"); }
+    if (CyberAuth.isAdmin(user)) { CyberAuth.showLoader("Entrando al panel…"); await CyberAuth.serverSession(user); try { sessionStorage.setItem("cyb_intro", "Administrador"); } catch (e) {} return location.replace("panel.html"); }
     var d = await s.db.collection("users").doc(user.uid).get();
     var data = d.exists ? d.data() : null;
     if (!data) { await s.auth.signOut(); return say("Esta cuenta no tiene acceso. Se crea con una clave de acceso.", "bad"); }
