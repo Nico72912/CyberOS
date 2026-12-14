@@ -2100,6 +2100,12 @@ document.addEventListener("click", () => {
     <img class="timg" src="fullscreen.png">
   </a>
 
+  <a onclick="cySalir()" title="Cerrar sesión">
+    <img class="timg" src="salir.svg" alt="Salir">
+  </a>
+<script>function cySalir(){try{if(top.CyberLogout)return top.CyberLogout()}catch(e){}
+  if(!confirm("¿Cerrar sesión?"))return;fetch("/api/logout",{method:"POST",credentials:"same-origin"}).catch(function(){}).then(function(){try{top.location.replace("login.html")}catch(e){location.href="login.html"}})}</script>
+
 
 
 
