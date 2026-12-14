@@ -2518,6 +2518,8 @@ S().token().then(function(t){return fetch("/api/recovery/new",{method:"POST",hea
   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">
     <button id="cyBkOut" type="button" style="cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:#2b3050;color:#fff;font-weight:600">⬇ Descargar copia</button>
     <button id="cyBkIn" type="button" style="cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:#2b3050;color:#fff;font-weight:600">⬆ Restaurar copia</button>
+    <button id="cyCloudUp" type="button" style="cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:#1f4a6e;color:#fff;font-weight:600">☁ Guardar en la nube</button>
+    <button id="cyCloudDown" type="button" style="cursor:pointer;border:0;border-radius:10px;padding:9px 14px;background:#1f4a6e;color:#fff;font-weight:600">☁ Restaurar de la nube</button>
   </div>
   <input id="cyBkFile" type="file" accept="application/json,.json" style="display:none">
   <span id="cyBkMsg" style="font-size:12px;color:rgba(255,255,255,.55);text-align:center;max-width:320px">Incluye las partidas guardadas en este navegador. The Binding of Isaac ya está en la nube.</span>
@@ -2536,7 +2538,16 @@ S().token().then(function(t){return fetch("/api/recovery/new",{method:"POST",hea
       m.style.color="#8fe3a5";m.textContent="Contraseña cambiada.";$("cyPwCur").value="";$("cyPwNew").value=""}
     catch(e){var c=e&&e.code||"";m.textContent=/wrong-password|invalid-credential|invalid-login/.test(c)?"La contraseña actual no es correcta.":/weak/.test(c)?"La contraseña nueva es demasiado débil.":/too-many/.test(c)?"Demasiados intentos. Espera unos minutos.":"No se pudo cambiar. Vuelve a iniciar sesión e inténtalo otra vez."}
   };
-  $("cyBkOut").onclick=function(){var o={v:1,t:Date.now(),ls:{}};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(!skip(k)){var v=localStorage.getItem(k);if(v!==null&&v.length<=300000)o.ls[k]=v}}}catch(e){}
+  function mk(){var o={v:1,t:Date.now(),ls:{}};try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(!skip(k)){var v=localStorage.getItem(k);if(v!==null&&v.length<=300000)o.ls[k]=v}}}catch(e){}return o}
+  async function cloud(method,body){var S=await top.CyberAuth.ready();if(!S.auth.currentUser)throw {c:"login"};
+    var r=await fetch("/api/b2/save",{method:method,headers:{Authorization:"Bearer "+await S.auth.currentUser.getIdToken(),"Content-Type":"application/json"},body:body,credentials:"same-origin"});
+    var j=await r.json().catch(function(){return{}});if(!r.ok)throw {c:j.error||r.status};return j}
+  var cwhy=function(e){var c=e&&e.c;return c==="login"?"Inicia sesión con tu cuenta para usar la nube.":c==="none"?"Aún no tienes ninguna copia en la nube.":c==="too-big"?"La copia es demasiado grande (máximo 2 MB).":c==="no-b2"?"La nube aún no está activada.":"No se pudo conectar con la nube. Inténtalo más tarde."};
+  $("cyCloudUp").onclick=async function(){var m=$("cyBkMsg"),o=mk();m.textContent="Guardando…";try{await cloud("PUT",JSON.stringify(o));m.textContent="Copia guardada en la nube ("+Object.keys(o.ls).length+" elementos)."}catch(e){m.textContent=cwhy(e)}};
+  $("cyCloudDown").onclick=async function(){var m=$("cyBkMsg");m.textContent="Buscando tu copia…";try{var o=await cloud("GET"),ks=Object.keys(o.ls||{}).filter(function(k){return !skip(k)&&typeof o.ls[k]==="string"&&o.ls[k].length<=300000});
+    if(o.v!==1||!ks.length)throw {c:"none"};if(!confirm("Se restaurarán "+ks.length+" elementos de tu copia del "+new Date(o.t).toLocaleString()+" y sustituirán los actuales. ¿Continuar?")){m.textContent="";return}
+    ks.forEach(function(k){localStorage.setItem(k,o.ls[k])});m.textContent="Copia restaurada. Recargando…";setTimeout(function(){try{top.location.reload()}catch(e){location.reload()}},900)}catch(e){m.textContent=cwhy(e)}};
+  $("cyBkOut").onclick=function(){var o=mk();
     var a=document.createElement("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:"application/json"}));a.download="cyberos-copia-"+new Date().toISOString().slice(0,10)+".json";document.body.appendChild(a);a.click();a.remove();
     $("cyBkMsg").textContent="Copia descargada ("+Object.keys(o.ls).length+" elementos). Guárdala en un lugar seguro."};
   $("cyBkIn").onclick=function(){$("cyBkFile").click()};
