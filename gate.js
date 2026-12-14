@@ -46,25 +46,34 @@
     });
     window.addEventListener("resize", function () { place(b.offsetLeft, b.offsetTop); });
   }
+  // Botón fijo (no se arrastra): se coloca con CSS y no se mueve nunca.
+  function fixedBtn(id, label, css, onClick) {
+    if (document.getElementById(id)) return;
+    var b = document.createElement("button");
+    b.id = id; b.type = "button"; b.textContent = label;
+    b.style.cssText = "position:fixed;z-index:2147483647;border:0;cursor:pointer;font:700 13px system-ui,sans-serif;box-shadow:0 4px 18px rgba(0,0,0,.45);" + css;
+    b.addEventListener("click", onClick);
+    document.body.appendChild(b);
+  }
   function whenBody(f) { if (document.body) f(); else document.addEventListener("DOMContentLoaded", f); }
 
   // Botón de administrador: solo lo ve el administrador. Se arrastra; mantenerlo no lo abre.
   function addAdminButton() {
     whenBody(function () {
-      floatBtn("cyb-admin-btn", "⚙ Admin", "background:#4da3ff;color:#04101f;", { x: -12, y: -52 }, function () { location.href = "panel.html"; });
+      // Fijo, justo encima del contador de FPS (que está abajo a la derecha) para no taparlo.
+      fixedBtn("cyb-admin-btn", "⚙ Admin", "right:12px;bottom:72px;padding:9px 13px;border-radius:99px;background:#4da3ff;color:#04101f;", function () { location.href = "panel.html"; });
     });
   }
 
   // Cerrar sesión (todos los usuarios).
+  // El botón «Salir» vive en la barra de arriba del escritorio (start.html / t9os.html) y llama a esta función.
   function addLogoutButton(s) {
-    whenBody(function () {
-      floatBtn("cyb-logout-btn", "⎋ Salir", "background:#1b2236;color:#e8ecf6;border:1px solid #3a4565;font-weight:600;opacity:.9;", { x: 12, y: -52 }, async function () {
-        if (!confirm("¿Cerrar sesión?")) return;
-        try { await s.auth.signOut(); } catch (e) {}
-        try { await fetch("/api/logout", { method: "POST", credentials: "same-origin" }); } catch (e) {}
-        location.replace("login.html");
-      });
-    });
+    window.CyberLogout = async function () {
+      if (!confirm("¿Cerrar sesión?")) return;
+      try { await s.auth.signOut(); } catch (e) {}
+      try { await fetch("/api/logout", { method: "POST", credentials: "same-origin" }); } catch (e) {}
+      location.replace("login.html");
+    };
   }
 
   // Buscador (Ctrl + K, o el botón 🔍): abre en una pestaña nueva los juegos añadidos por CyberOS.
@@ -106,7 +115,8 @@
   }
   function addSearch() {
     whenBody(function () {
-      floatBtn("cyb-search-btn", "🔍", "background:#1b2236;color:#e8ecf6;border:1px solid #3a4565;opacity:.9;", { x: 100, y: -52 }, openSearch);
+      // Fija arriba a la derecha, clara y grande para que se vea (justo debajo de la barra de arriba).
+      fixedBtn("cyb-search-btn", "🔍", "top:34px;right:10px;width:44px;height:44px;border-radius:50%;font-size:20px;padding:0;background:#ffffff;color:#000;border:2px solid #4da3ff;", openSearch);
       document.addEventListener("keydown", function (e) { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openSearch(); } });
     });
   }
@@ -117,7 +127,7 @@
       if (!n || !n.id || lsGet("cyb_news") === n.id) return;
       whenBody(function () {
         var b = document.createElement("div");
-        b.style.cssText = "position:fixed;top:12px;right:12px;max-width:300px;z-index:2147483646;background:#101a33;color:#e8ecf6;border:1px solid #2f4a8a;font:14px/1.4 system-ui,sans-serif;padding:12px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)";
+        b.style.cssText = "position:fixed;top:84px;right:12px;max-width:300px;z-index:2147483646;background:#101a33;color:#e8ecf6;border:1px solid #2f4a8a;font:14px/1.4 system-ui,sans-serif;padding:12px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5)";
         var h = document.createElement("b"); h.textContent = "🆕 " + (n.titulo || "Novedades"); b.appendChild(h);
         var ul = document.createElement("ul"); ul.style.cssText = "margin:6px 0 0;padding-left:18px";
         (n.items || []).slice(0, 6).forEach(function (t) { var li = document.createElement("li"); li.textContent = t; ul.appendChild(li); });
