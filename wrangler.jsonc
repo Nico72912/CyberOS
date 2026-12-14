@@ -12,6 +12,8 @@
     "B2_BK_BUCKET": "cyberos-n72-backups",
     "B2_ENDPOINT": "s3.us-east-005.backblazeb2.com"
   },
+  // Copia semanal de D1 a Backblaze: lunes a las 03:00 UTC.
+  "triggers": { "crons": ["0 3 * * 1"] },
   // Registros del Worker (Observabilidad). Se declaran aquí para que cada despliegue no los apague.
   "observability": {
     "enabled": false,

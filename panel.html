@@ -86,6 +86,13 @@
     </form>
     <div class="box" id="tokBox" style="margin-top:10px"></div>
 
+    <h2>Copias en Backblaze</h2>
+    <div class="box" style="padding:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+      <button type="button" id="b2Test">Probar conexión</button>
+      <button type="button" id="b2Bk">Hacer copia ahora</button>
+      <span id="b2Msg" style="font-size:.85rem;color:var(--muted)">La copia automática se hace cada lunes.</span>
+    </div>
+
     <h2>Estadísticas</h2>
     <div class="box" id="statsBox" style="padding:14px"></div>
 
@@ -276,6 +283,21 @@
       S.db.collection("users").doc(id).delete();
     } else setStatus(id, a);
   });
+
+  // Pruebas de Backblaze (solo administrador).
+  async function b2Call(act, btn) {
+    var m = document.getElementById("b2Msg"); btn.disabled = true; m.textContent = "Trabajando…";
+    try {
+      var r = await fetch("/api/b2/" + act, { method: "POST", headers: { Authorization: "Bearer " + (await S.auth.currentUser.getIdToken()) } });
+      var j = await r.json();
+      if (!r.ok) m.textContent = "Error: " + (j.error || r.status);
+      else if (act === "test") m.textContent = "Usuarios: " + j.usuarios + " · Backups: " + j.backups;
+      else m.textContent = (j.ok ? "Copia hecha" : "Copia con errores") + " (" + j.parts + " partes, " + Object.keys(j.rows).map(function (k) { return k + ": " + j.rows[k]; }).join(", ") + ")" + (j.errors.length ? " — " + j.errors.join("; ") : "");
+    } catch (e) { m.textContent = "No se pudo conectar."; }
+    btn.disabled = false;
+  }
+  document.getElementById("b2Test").onclick = function () { b2Call("test", this); };
+  document.getElementById("b2Bk").onclick = function () { b2Call("backup", this); };
 
   // Genera un código de recuperación para alguien que perdió la contraseña.
   async function recoveryCode(id, btn) {

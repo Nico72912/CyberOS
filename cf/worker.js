@@ -5,6 +5,8 @@
 // - /api/guest    : cookie de invitado, que solo abre la lista GUEST_PAGES.
 // - Si falta el secreto SESSION_SECRET o Firebase no está configurado, NO bloquea (para no dejarte fuera).
 
+import { b2Api, b2Backup } from "./b2.js";
+
 const PUBLIC = new Set(["/manifest.webmanifest", "/sitemap.xml", "/llms.txt", "/login.html", "/guest.html", "/panel.html", "/firebase-config.js", "/cyberos-auth.js", "/gate.js", "/privacy.html", "/aviso-legal.html", "/cyberos-cookies.js", "/favicon.png", "/robots.txt"]);
 const GUEST_PAGES = new Set(["/guest.html", "/2048.html", "/tetris.html", "/wordle.html", "/pacman.html", "/snakeio.html"]);
 const USER_TTL = 12 * 3600;       // segundos que dura la cookie de usuario (como máximo)
@@ -192,6 +194,7 @@ async function handle(request, env) {
   if (url.protocol === "http:") { url.protocol = "https:"; return Response.redirect(url.toString(), 301); }
   if (url.pathname === "/api/logout") return json({ ok: true }, 200, { "Set-Cookie": cookieHeader("", 0) });
   if (url.pathname === "/api/isaac") return isaacApi(request, env, url);
+  if (url.pathname.startsWith("/api/b2/")) return b2Route(request, env, url);
   if (url.pathname.startsWith("/api/recovery/")) return recoveryApi(request, env, url);
   const secret = env.SESSION_SECRET;
   // Sin secreto: modo abierto (no bloquea nada).
@@ -199,6 +202,16 @@ async function handle(request, env) {
   const cfg0 = await firebaseConfig(env, url.origin);
   if (!cfg0 && url.pathname !== "/api/guest") return env.ASSETS.fetch(request);
   return route(request, env, url, secret, cfg0);
+}
+
+// ---- Backblaze B2: copia en la nube de cada persona y pruebas del administrador (ver cf/b2.js) ----
+async function b2Route(request, env, url) {
+  const cfg = await firebaseConfig(env, url.origin);
+  if (!cfg) return json({ error: "no-firebase" }, 503);
+  const uid = await isaacUid(request, cfg);
+  if (!uid) return json({ error: "auth" }, 401);
+  if (env.SESSION_SECRET) { const role = await readRole(env.SESSION_SECRET, request); if (role !== "u" && role !== "a") return json({ error: "session" }, 403); }
+  return b2Api(request, env, url, uid, !!cfg.adminUid && uid === cfg.adminUid, json);
 }
 
 // ---- Recuperar la cuenta con un código (D1 + cuenta de servicio de Firebase) ----
@@ -332,6 +345,10 @@ async function recoveryApi(request, env, url) {
 export default {
   async fetch(request, env) {
     return decorate(await handle(request, env), env);
+  },
+  // Copia semanal (Cron Trigger de wrangler.jsonc) de D1 al bucket de backups.
+  async scheduled(event, env, ctx) {
+    ctx.waitUntil(b2Backup(env));
   }
 };
 
