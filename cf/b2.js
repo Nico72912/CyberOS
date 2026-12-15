@@ -12,6 +12,16 @@ async function hm(key, d) {
   return new Uint8Array(await crypto.subtle.sign("HMAC", k, te.encode(d)));
 }
 const SAVE_MAX = 2 * 1024 * 1024;
+const FONDO_MAX = 2 * 1024 * 1024;
+let avisoCache = null;   // { exp, v } aviso global en memoria (60 s) para no pedirlo a B2 en cada página
+
+// Tipo de imagen por sus primeros bytes (no se fía de lo que diga el navegador).
+function imgType(u8) {
+  if (u8.length > 12 && u8[0] === 0xff && u8[1] === 0xd8 && u8[2] === 0xff) return "image/jpeg";
+  if (u8.length > 12 && u8[0] === 0x89 && u8[1] === 0x50 && u8[2] === 0x4e && u8[3] === 0x47) return "image/png";
+  if (u8.length > 12 && u8[0] === 0x52 && u8[1] === 0x49 && u8[2] === 0x46 && u8[3] === 0x46 && u8[8] === 0x57 && u8[9] === 0x45 && u8[10] === 0x42 && u8[11] === 0x50) return "image/webp";
+  return null;
+}
 
 function creds(env, which) {
   return which === "bk"
@@ -70,6 +80,78 @@ export async function b2Api(request, env, url, uid, isAdmin, json) {
     }
     return json({ error: "method" }, 405);
   }
+  if (act === "fondo") {
+    if (!b2Ready(env, "u")) return json({ error: "no-b2" }, 503);
+    const key = "fondos/" + uid;
+    if (request.method === "GET" && url.searchParams.get("info")) {
+      const r = await s3(env, "u", "HEAD", key);
+      if (r.status === 404) return json({ has: false });
+      if (!r.ok) return json({ error: "b2", status: r.status }, 502);
+      return json({ has: true, t: Date.parse(r.headers.get("Last-Modified") || "") || 0 });
+    }
+    if (request.method === "GET") {
+      const r = await s3(env, "u", "GET", key);
+      if (r.status === 404) return json({ error: "none" }, 404);
+      if (!r.ok) return json({ error: "b2", status: r.status }, 502);
+      return new Response(r.body, { status: 200, headers: { "Content-Type": r.headers.get("Content-Type") || "image/jpeg", "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff" } });
+    }
+    if (request.method === "PUT") {
+      const buf = await request.arrayBuffer();
+      if (buf.byteLength > FONDO_MAX) return json({ error: "too-big" }, 413);
+      const type = imgType(new Uint8Array(buf, 0, Math.min(buf.byteLength, 16)));
+      if (!type) return json({ error: "not-image" }, 415);
+      const r = await s3(env, "u", "PUT", key, buf, type);
+      if (!r.ok) return json({ error: "b2", status: r.status }, 502);
+      return json({ ok: true, bytes: buf.byteLength });
+    }
+    if (request.method === "DELETE") {
+      const r = await s3(env, "u", "DELETE", key);
+      if (!r.ok && r.status !== 404) return json({ error: "b2", status: r.status }, 502);
+      return json({ ok: true });
+    }
+    return json({ error: "method" }, 405);
+  }
+  // Aviso global: lo lee cualquier persona con sesión, solo lo escribe el administrador.
+  if (act === "aviso") {
+    if (!b2Ready(env, "u")) return json({ error: "no-b2" }, 503);
+    const key = "estado/aviso.json";
+    if (request.method === "GET") {
+      if (avisoCache && avisoCache.exp > Date.now()) return json(avisoCache.v, 200, { "Cache-Control": "no-store" });
+      const r = await s3(env, "u", "GET", key);
+      let v = {};
+      if (r.ok) { try { v = JSON.parse(await r.text()) || {}; } catch (e) { v = {}; } }
+      else if (r.status !== 404) return json({ error: "b2", status: r.status }, 502);
+      avisoCache = { exp: Date.now() + 60000, v };
+      return json(v, 200, { "Cache-Control": "no-store" });
+    }
+    if (!isAdmin) return json({ error: "forbidden" }, 403);
+    if (request.method === "PUT") {
+      let o; try { o = await request.json(); } catch (e) { return json({ error: "bad-json" }, 400); }
+      const text = String((o && o.text) || "").trim().slice(0, 300);
+      if (!text) return json({ error: "empty" }, 400);
+      const v = { id: String(Date.now()), text, tipo: o.tipo === "aviso" ? "aviso" : "info", t: Date.now() };
+      const r = await s3(env, "u", "PUT", key, JSON.stringify(v), "application/json");
+      if (!r.ok) return json({ error: "b2", status: r.status }, 502);
+      avisoCache = { exp: Date.now() + 60000, v };
+      return json({ ok: true, aviso: v });
+    }
+    if (request.method === "DELETE") {
+      const r = await s3(env, "u", "DELETE", key);
+      if (!r.ok && r.status !== 404) return json({ error: "b2", status: r.status }, 502);
+      avisoCache = { exp: Date.now() + 60000, v: {} };
+      return json({ ok: true });
+    }
+    return json({ error: "method" }, 405);
+  }
+  // Estado de la última copia semanal (solo administrador).
+  if (act === "status") {
+    if (!isAdmin) return json({ error: "forbidden" }, 403);
+    if (!b2Ready(env, "bk")) return json({ error: "no-b2" }, 503);
+    const r = await s3(env, "bk", "GET", "estado/last.json");
+    if (r.status === 404) return json({ none: true });
+    if (!r.ok) return json({ error: "b2", status: r.status }, 502);
+    try { return json(JSON.parse(await r.text())); } catch (e) { return json({ none: true }); }
+  }
   if (act === "test" || act === "backup") {
     if (!isAdmin) return json({ error: "forbidden" }, 403);
     if (request.method !== "POST") return json({ error: "method" }, 405);
@@ -116,5 +198,10 @@ export async function b2Backup(env) {
   const m = await s3(env, "bk", "PUT", base + "manifest.json", JSON.stringify({ t: Date.now(), parts: res.parts, rows: res.rows, errors: res.errors }), "application/json");
   if (!m.ok) { res.ok = false; res.errors.push("manifest: B2 HTTP " + m.status); }
   if (!res.ok) console.error("b2 backup", JSON.stringify(res));
+  await writeLast(env, res);
   return res;
+}
+// Deja constancia del resultado en el bucket de backups (fuera de backups/ para que la regla de ciclo de vida no lo toque).
+export async function writeLast(env, res) {
+  try { await s3(env, "bk", "PUT", "estado/last.json", JSON.stringify({ t: Date.now(), ok: !!res.ok, day: res.day, parts: res.parts, rows: res.rows, errors: res.errors }), "application/json"); } catch (e) {}
 }
