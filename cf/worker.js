@@ -5,7 +5,7 @@
 // - /api/guest    : cookie de invitado, que solo abre la lista GUEST_PAGES.
 // - Si falta el secreto SESSION_SECRET o Firebase no está configurado, NO bloquea (para no dejarte fuera).
 
-import { b2Api, b2Backup } from "./b2.js";
+import { b2Api, b2Backup, writeLast } from "./b2.js";
 
 const PUBLIC = new Set(["/manifest.webmanifest", "/sitemap.xml", "/llms.txt", "/login.html", "/guest.html", "/panel.html", "/firebase-config.js", "/cyberos-auth.js", "/gate.js", "/privacy.html", "/aviso-legal.html", "/cyberos-cookies.js", "/favicon.png", "/robots.txt"]);
 const GUEST_PAGES = new Set(["/guest.html", "/2048.html", "/tetris.html", "/wordle.html", "/pacman.html", "/snakeio.html"]);
@@ -180,7 +180,7 @@ function decorate(res, env) {
   if (/^(text\/(html|css|javascript|plain)|application\/javascript)\s*$/i.test(type)) out.headers.set("Content-Type", type.trim() + "; charset=utf-8");
   if (out.status === 200 && type.includes("text/html")) {
     return new HTMLRewriter()
-      .on("body", { element(el) { el.append('<script src="/cyberos-cookies.js" defer></script>', { html: true });
+      .on("body", { element(el) { el.append('<script src="/cyberos-cookies.js" defer></script><script src="/cyberos-errors.js" defer></script>', { html: true });
         // Analíticas sin cookies de Cloudflare: solo si defines el secreto/variable CF_BEACON_TOKEN.
         if (env && env.CF_BEACON_TOKEN && /^[a-f0-9]{16,64}$/i.test(env.CF_BEACON_TOKEN))
           el.append('<script defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon=\'{"token": "' + env.CF_BEACON_TOKEN + '"}\'></script>', { html: true }); } })
@@ -348,7 +348,10 @@ export default {
   },
   // Copia semanal (Cron Trigger de wrangler.jsonc) de D1 al bucket de backups.
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(b2Backup(env));
+    ctx.waitUntil(b2Backup(env).catch(async (e) => {
+      console.error("b2 backup", String(e && e.message || e));
+      await writeLast(env, { ok: false, day: new Date().toISOString().slice(0, 10), parts: 0, rows: {}, errors: [String(e && e.message || e).slice(0, 150)] });
+    }));
   }
 };
 

@@ -91,6 +91,18 @@
       <button type="button" id="b2Test">Probar conexión</button>
       <button type="button" id="b2Bk">Hacer copia ahora</button>
       <span id="b2Msg" style="font-size:.85rem;color:var(--muted)">La copia automática se hace cada domingo de madrugada.</span>
+      <div id="b2Last" style="flex-basis:100%;font-size:.9rem">Última copia: comprobando…</div>
+    </div>
+
+    <h2>Aviso para todos</h2>
+    <div class="box" style="padding:14px;display:flex;flex-direction:column;gap:10px">
+      <div id="avNow" style="font-size:.85rem;color:var(--muted)">Cargando…</div>
+      <textarea id="avText" maxlength="300" rows="2" placeholder="Ej.: Hoy a las 22:00 habrá mantenimiento." style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid var(--line);background:inherit;color:inherit;font:inherit"></textarea>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+        <select id="avTipo" style="padding:8px;border-radius:8px;border:1px solid var(--line);background:inherit;color:inherit"><option value="info">📢 Información</option><option value="aviso">⚠ Aviso importante</option></select>
+        <button type="button" id="avPub">Publicar</button>
+        <button type="button" id="avDel">Quitar aviso</button>
+      </div>
     </div>
 
     <h2>Estadísticas</h2>
@@ -292,10 +304,43 @@
       var j = await r.json();
       if (!r.ok) m.textContent = "Error: " + (j.error || r.status);
       else if (act === "test") m.textContent = "Usuarios: " + j.usuarios + " · Backups: " + j.backups;
-      else m.textContent = (j.ok ? "Copia hecha" : "Copia con errores") + " (" + j.parts + " partes, " + Object.keys(j.rows).map(function (k) { return k + ": " + j.rows[k]; }).join(", ") + ")" + (j.errors.length ? " — " + j.errors.join("; ") : "");
+      else if (act === "backup") { b2Last(); m.textContent = (j.ok ? "Copia hecha" : "Copia con errores") + " (" + j.parts + " partes, " + Object.keys(j.rows).map(function (k) { return k + ": " + j.rows[k]; }).join(", ") + ")" + (j.errors.length ? " — " + j.errors.join("; ") : "");  }
     } catch (e) { m.textContent = "No se pudo conectar."; }
     btn.disabled = false;
   }
+  async function b2Api(path, method, body) {
+    var h = { Authorization: "Bearer " + (await S.auth.currentUser.getIdToken()) }; if (body) h["Content-Type"] = "application/json";
+    var r = await fetch("/api/b2/" + path, { method: method || "GET", headers: h, body: body ? JSON.stringify(body) : undefined });
+    return { ok: r.ok, j: await r.json().catch(function () { return {}; }) };
+  }
+  async function b2Last() {
+    var el = document.getElementById("b2Last");
+    try {
+      var r = await b2Api("status");
+      if (!r.ok) { el.textContent = "Última copia: no se pudo consultar (" + (r.j.error || "error") + ")."; return; }
+      if (r.j.none) { el.innerHTML = "<span style='color:#ffd58a'>Última copia: todavía no hay ninguna. Pulsa «Hacer copia ahora».</span>"; return; }
+      var d = new Date(r.j.t), old = Date.now() - r.j.t > 9 * 864e5, bad = !r.j.ok || old;
+      el.innerHTML = "<span style='color:" + (bad ? "#ff8a8a" : "#8fe3a5") + "'>" + (r.j.ok ? "✔" : "✖") + " Última copia: " + d.toLocaleString("es-ES") + (r.j.ok ? "" : " — con errores: " + esc((r.j.errors || []).join("; "))) + (old ? " — hace más de 9 días, revísalo" : "") + "</span>";
+    } catch (e) { el.textContent = "Última copia: no se pudo consultar."; }
+  }
+  async function avisoNow() {
+    var el = document.getElementById("avNow");
+    try {
+      var r = await b2Api("aviso");
+      el.textContent = r.ok && r.j.text ? "Aviso actual: «" + r.j.text + "»" : r.ok ? "Ahora mismo no hay ningún aviso." : "No se pudo consultar (" + (r.j.error || "error") + ").";
+    } catch (e) { el.textContent = "No se pudo consultar."; }
+  }
+  document.getElementById("avPub").onclick = async function () {
+    var t = document.getElementById("avText").value.trim(); if (!t) return alert("Escribe el mensaje.");
+    if (!confirm("¿Publicar este aviso para todos los usuarios?")) return;
+    var r = await b2Api("aviso", "PUT", { text: t, tipo: document.getElementById("avTipo").value });
+    if (!r.ok) return alert("No se pudo publicar (" + (r.j.error || "error") + ").");
+    document.getElementById("avText").value = ""; avisoNow();
+  };
+  document.getElementById("avDel").onclick = async function () {
+    var r = await b2Api("aviso", "DELETE"); if (!r.ok) return alert("No se pudo quitar (" + (r.j.error || "error") + ")."); avisoNow();
+  };
+  b2Last(); avisoNow();
   document.getElementById("b2Test").onclick = function () { b2Call("test", this); };
   document.getElementById("b2Bk").onclick = function () { b2Call("backup", this); };
 

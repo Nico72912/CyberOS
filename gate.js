@@ -140,6 +140,24 @@
     }).catch(function () {});
   }
 
+  // Aviso global que escribe el administrador desde el panel (una vez por aviso y dispositivo).
+  function showAviso(s) {
+    s.auth.currentUser.getIdToken().then(function (t) { return fetch("/api/b2/aviso", { headers: { Authorization: "Bearer " + t }, credentials: "same-origin" }); })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (a) {
+        if (!a || !a.id || !a.text || lsGet("cyb_aviso") === a.id) return;
+        whenBody(function () {
+          var warn = a.tipo === "aviso", b = document.createElement("div");
+          b.style.cssText = "position:fixed;top:34px;left:50%;transform:translateX(-50%);z-index:2147483646;max-width:min(92vw,520px);display:flex;gap:12px;align-items:flex-start;font:600 14px/1.4 system-ui,sans-serif;padding:11px 14px;border-radius:12px;box-shadow:0 6px 24px rgba(0,0,0,.5);" +
+            (warn ? "background:#2a1d05;color:#ffd58a;border:1px solid #7a5a1a" : "background:#101a33;color:#e8ecf6;border:1px solid #2f4a8a");
+          var t = document.createElement("span"); t.textContent = (warn ? "⚠ " : "📢 ") + a.text; t.style.flex = "1";
+          var x = document.createElement("button"); x.textContent = "✕"; x.setAttribute("aria-label", "Cerrar");
+          x.style.cssText = "background:none;border:0;color:inherit;font-size:16px;cursor:pointer;padding:0 2px";
+          x.onclick = function () { b.remove(); lsSet("cyb_aviso", a.id); };
+          b.appendChild(t); b.appendChild(x); document.body.appendChild(b);
+        });
+      }).catch(function () {});
+  }
+
   // Aviso unos días antes de que caduque la cuenta, y cierre automático al caducar.
   function watchExpiry(ms) {
     if (ms === null || ms === undefined) return;
@@ -187,6 +205,7 @@
       addLogoutButton(s);
       addSearch();
       showNews();
+      showAviso(s);
       CyberAuth.logVisit(s.auth, s.db, user);
     } catch (e) {
       toLogin();
