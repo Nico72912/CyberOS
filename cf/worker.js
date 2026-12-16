@@ -193,6 +193,8 @@ async function handle(request, env) {
   const url = new URL(request.url);
   if (url.protocol === "http:") { url.protocol = "https:"; return Response.redirect(url.toString(), 301); }
   if (url.pathname === "/api/logout") return json({ ok: true }, 200, { "Set-Cookie": cookieHeader("", 0) });
+  // Dice si esta sesión es la del administrador (para mostrar herramientas solo a él; no da ningún permiso por sí mismo).
+  if (url.pathname === "/api/role") return json({ admin: !!env.SESSION_SECRET && (await readRole(env.SESSION_SECRET, request)) === "a" }, 200, { "Cache-Control": "no-store" });
   if (url.pathname === "/api/isaac") return isaacApi(request, env, url);
   if (url.pathname.startsWith("/api/b2/")) return b2Route(request, env, url);
   if (url.pathname.startsWith("/api/recovery/")) return recoveryApi(request, env, url);
