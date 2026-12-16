@@ -30,6 +30,25 @@
 </head>
 <body>
 <script>
+// Panel de trucos del juego (tecla F9: gemas, monedas…): solo para el administrador. El resto de personas no lo ve ni lo abre.
+(function () {
+  var st = document.createElement("style"); st.id = "cy-gp-hide"; st.textContent = "#gp-overlay{display:none !important}";
+  (document.head || document.documentElement).appendChild(st);
+  var admin = false;
+  function block(e) { if (!admin && (e.code === "F9" || e.key === "F9")) { e.stopImmediatePropagation(); e.preventDefault(); } }
+  ["keydown", "keyup", "keypress"].forEach(function (t) { window.addEventListener(t, block, true); });
+  fetch(location.origin + "/api/role", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) {
+    if (!j || !j.admin) return;
+    admin = true; st.remove();
+    // En móvil no hay tecla F9: botón pequeño que abre y cierra el panel.
+    var b = document.createElement("button"); b.textContent = "⚙ Trucos"; b.type = "button";
+    b.style.cssText = "position:fixed;left:8px;top:8px;z-index:2147483000;border:1px solid #fff6;border-radius:8px;background:rgba(0,0,0,.65);color:#fff;font:600 12px system-ui;padding:6px 10px;opacity:.75";
+    b.onclick = function () { ["keydown", "keyup"].forEach(function (t) { document.dispatchEvent(new KeyboardEvent(t, { key: "F9", code: "F9", keyCode: 120, bubbles: true })); window.dispatchEvent(new KeyboardEvent(t, { key: "F9", code: "F9", keyCode: 120, bubbles: true })); }); };
+    document.body.appendChild(b);
+  }).catch(function () {});
+})();
+</script>
+<script>
 // Gráficas sin texturas ASTC (casi todas las de sobremesa NVIDIA/AMD): este juego guarda sus texturas solo en ASTC, así que sin
 // soporte se quedan en blanco o el juego no carga (Error 4930). Aquí se le hace creer al juego que la gráfica las soporta y,
 // al subirlas, se decodifican por software (decodificador ASTC LDR en WebAssembly, licencia MIT, de @tootallnate/astc-wasm).
