@@ -146,6 +146,55 @@
       };
       window.Worker.prototype = OrigWorker.prototype;
 
+      // Gráficas sin texturas ASTC (casi todas las de sobremesa NVIDIA/AMD): el juego solo trae texturas .astc y, si la
+      // gráfica no las entiende, pide un .png que no existe y se queda cargando (Error 4930). En ese caso se decodifican
+      // las .astc en el navegador y se entregan como imagen. Si la gráfica sí soporta ASTC, no se toca nada.
+      (function () {
+        var gl = null;
+        try { var cv = document.createElement("canvas"); gl = cv.getContext("webgl2") || cv.getContext("webgl"); } catch (e) {}
+        var hasAstc = !!(gl && gl.getExtension && (gl.getExtension("WEBGL_compressed_texture_astc") || gl.getExtension("WEBKIT_WEBGL_compressed_texture_astc")));
+        if (hasAstc && !/[?&]astc=1/.test(location.search)) return;
+        note("Esta gráfica no soporta ASTC: las texturas se decodifican en el navegador (tarda un poco más en cargar).");
+        var decP = null, chain = Promise.resolve(), done = 0;
+        function decoder() {
+          return decP || (decP = Promise.all([import(ORIGIN + "pvz2-astc.js"), origFetch.call(window, ORIGIN + "pvz2-astc.wasm").then(function (r) { return r.arrayBuffer(); })])
+            .then(function (a) { return a[0].AstcDecoder.create(a[1]); }));
+        }
+        function getBytes(url) {                       // CDN principal y, si falla, réplicas
+          var tries = 0;
+          return (function go() {
+            var u = tries ? url.replace("cdn.jsdelivr.net", MIRRORS[tries % MIRRORS.length]) : url;
+            return origFetch.call(window, u).then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.arrayBuffer(); })
+              .catch(function (e) { if (++tries > 4) throw e; return new Promise(function (ok) { setTimeout(ok, 250 * tries); }).then(go); });
+          })();
+        }
+        function convert(astcUrl) {
+          return Promise.all([decoder(), getBytes(astcUrl)]).then(function (a) {
+            var u8 = new Uint8Array(a[1]);
+            if (u8.length < 16 || u8[0] !== 0x13 || u8[1] !== 0xab || u8[2] !== 0xa1 || u8[3] !== 0x5c) throw new Error("no es ASTC");
+            var w = u8[7] | (u8[8] << 8) | (u8[9] << 16), h = u8[10] | (u8[11] << 8) | (u8[12] << 16);
+            var rgba = a[0].decode(w, h, u8[4], u8[5], u8.subarray(16));
+            var c = document.createElement("canvas"); c.width = w; c.height = h;
+            c.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(rgba.buffer, rgba.byteOffset, rgba.byteLength), w, h), 0, 0);
+            return new Promise(function (ok, no) { c.toBlob(function (b) { b ? ok(URL.createObjectURL(b)) : no(new Error("toBlob")); }, "image/png"); });
+          });
+        }
+        var d = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+        Object.defineProperty(HTMLImageElement.prototype, "src", {
+          configurable: true, enumerable: d.enumerable, get: d.get,
+          set: function (v) {
+            var img = this, abs = "";
+            try { abs = new URL(v, document.baseURI).href; } catch (e) {}
+            if (abs.indexOf(CDN) !== 0 || !/\/native\/[^?#]+\.png(\?|#|$)/.test(abs)) return d.set.call(this, v);
+            var astcUrl = abs.replace(/\.png(\?.*)?$/, ".astc");
+            chain = chain.then(function () { return convert(astcUrl); }).then(function (u) {
+              img.addEventListener("load", function () { URL.revokeObjectURL(u); }, { once: true });
+              done++; d.set.call(img, u);
+            }, function (er) { logErr("ASTC " + astcUrl.split("/").slice(-2).join("/") + ": " + er.message); d.set.call(img, abs); });
+          }
+        });
+      })();
+
       // Sin emulación de Tauri: el juego arranca en modo web (guarda en el navegador).
     })();
   </script>
