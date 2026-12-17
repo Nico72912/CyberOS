@@ -2,7 +2,7 @@
 // Los juegos guardan en localStorage y comparten origen con class.html, así que basta este script ahí.
 // Guarda cada clave en Firestore: users/{uid}/saves/k_{clave}. Ver reglas en firestore.rules.
 (function () {
-  var META = "cyb_sync", MAX = 300000, POLL = 30000, WAIT = 6000;
+  var META = "cyb_sync", MAX = 3000000, LIM = 280000, POLL = 30000, WAIT = 6000;
   var st = { user: null, uid: null, db: null, h: {}, hi: {}, pulled: false, busy: false, started: false };
   var IDB_NAME = "isaac-saves", IDB_STORE = "files", IDB_MAX = 20000000, IP = "i_";   // The Binding of Isaac: IndexedDB isaac-saves/files
 
@@ -49,6 +49,22 @@
     });
   }
 
+  // Las partidas grandes se comprimen (gzip + base64) para caber en el límite de Firestore.
+  async function gz(str, mode) {
+    var cs = new (mode === "c" ? CompressionStream : DecompressionStream)("gzip");
+    var src = mode === "c" ? new Blob([str]).stream() : new Blob([unb64(str)]).stream();
+    var buf = new Uint8Array(await new Response(src.pipeThrough(cs)).arrayBuffer());
+    return mode === "c" ? b64(buf) : new TextDecoder().decode(buf);
+  }
+  async function pack(v) {
+    if (v.length <= LIM) return v;
+    try { var z = "gz1:" + await gz(v, "c"); return z.length <= LIM ? z : null; } catch (e) { return null; }
+  }
+  async function unpack(v) {
+    if (v.indexOf("gz1:") !== 0) return v;
+    try { return await gz(v.slice(4), "d"); } catch (e) { return null; }
+  }
+
   // Claves propias del sistema que no son partidas.
   function skip(k) { return /^(cyb|cyberos|firebase|__|_ga|gtm)/i.test(k) || k.length > 500; }
   function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36) + "." + s.length; }
@@ -75,16 +91,19 @@
       st.h = {}; st.hi = {}; st.wipeIdb = true;
     } else { st.h = m.h || {}; st.hi = m.hi || {}; }
     var local = snap();
-    qs.forEach(function (d) {
-      if (d.id.indexOf(IP) === 0) return;               // restos antiguos de Isaac en Firestore: se ignoran
+    var docs = []; qs.forEach(function (d) { docs.push(d); });
+    for (var di = 0; di < docs.length; di++) {
+      var d = docs[di];
+      if (d.id.indexOf(IP) === 0) continue;             // restos antiguos de Isaac en Firestore: se ignoran
       var k, v = d.data().v;
-      try { k = decodeURIComponent(d.id.slice(2)); } catch (e) { return; }
-      if (typeof v !== "string") return;
+      try { k = decodeURIComponent(d.id.slice(2)); } catch (e) { continue; }
+      if (typeof v !== "string") continue;
+      v = await unpack(v); if (v === null) continue;
       var lv = local[k];
-      if (lv === v) { st.h[k] = hash(v); return; }
-      if (lv !== undefined && st.h[k] && st.h[k] !== hash(lv)) return;   // lo local es más reciente: se subirá
+      if (lv === v) { st.h[k] = hash(v); continue; }
+      if (lv !== undefined && st.h[k] && st.h[k] !== hash(lv)) continue;   // lo local es más reciente: se subirá
       try { localStorage.setItem(k, v); st.h[k] = hash(v); } catch (e) {}
-    });
+    }
     try { await pullIdb(); } catch (e) {}
     st.pulled = true; saveMeta();
   }
@@ -156,11 +175,13 @@
       var ts = firebase.firestore.FieldValue.serverTimestamp(), i = 0;
       while (i < keys.length) {
         var b = st.db.batch(), size = 0, part = [];
-        while (i < keys.length && part.length < 200 && size < 2e6) {
-          var k = keys[i++]; size += cur[k].length; part.push(k);
-          b.set(col().doc("k_" + encodeURIComponent(k)), { v: cur[k], t: ts });
+        while (i < keys.length && part.length < 100 && size < 1.5e6) {
+          var k = keys[i++], pv = await pack(cur[k]);
+          if (pv === null) { st.h[k] = hash(cur[k]); continue; }          // demasiado grande incluso comprimida: se omite
+          size += pv.length; part.push(k);
+          b.set(col().doc("k_" + encodeURIComponent(k)), { v: pv, t: ts });
         }
-        await b.commit();
+        if (part.length) await b.commit();
         part.forEach(function (k) { st.h[k] = hash(cur[k]); });
       }
       if (keys.length) saveMeta();
