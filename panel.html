@@ -184,9 +184,9 @@
           <b>🎟 Regalar tickets de PvZ2</b>
           <div class="btns" style="align-items:center">
             <input id="gfN" type="number" min="1" max="99999" value="730" style="width:110px" aria-label="Cantidad de tickets">
-            <button type="button" class="pri" id="gfAll">A todos los que han jugado PvZ2</button>
+            <button type="button" class="pri" id="gfAll">A todas las cuentas aprobadas</button>
           </div>
-          <span id="gfMsg" class="note">Se les suman la próxima vez que abran CyberOS (o una pestaña nueva del juego). Los tickets de ese evento caducan cada sábado a medianoche según el reloj del juego; eso no se puede alargar desde aquí.</span>
+          <span id="gfMsg" class="note">Se les suman cuando abran CyberOS de nuevo (con la página cerrada del todo) o una pestaña nueva del juego; quien aún no tenga partida de PvZ2 lo recibe al crearla. Los tickets de ese evento caducan cada sábado a medianoche según el reloj del juego; eso no se puede alargar desde aquí.</span>
         </div>
         <div id="userBox"></div>
       </div></div></div>
@@ -527,8 +527,8 @@ document.addEventListener("click", function (e) {
     if (btn) btn.disabled = false;
   }
   $("gfAll").onclick = function () {
-    var names = {}; acts.forEach(function (a) { var p = String(a.page || ""); if (p.indexOf("juego:") === 0 && /pvz|plants vs|gardendless/i.test(p)) names[a.username] = 1; });
-    var ids = users.filter(function (u) { return names[u.username]; }).map(function (u) { return u.id; });
+    // A todas las cuentas aprobadas: quien aún no tiene partida de PvZ2 lo recibirá cuando la cree.
+    var ids = users.filter(function (u) { return u.status === "approved"; }).map(function (u) { return u.id; });
     giftTickets(ids, $("gfAll"));
   };
   async function b2Last() {

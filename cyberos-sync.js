@@ -119,7 +119,13 @@
       if (!r.ok) return;
       var n = Math.floor(Number((await r.json()).tickets) || 0); if (n <= 0) return;
       var arr = JSON.parse(raw); if (!Array.isArray(arr) || !arr.length) return;
-      arr.forEach(function (p) { if (p && typeof p === "object") p.ticket = (Number(p.ticket) || 0) + n; });
+      var now = new Date();
+      arr.forEach(function (p) {
+        if (!p || typeof p !== "object") return;
+        p.ticket = (Number(p.ticket) || 0) + n;
+        // Si la semana del juego ya cambió, al cargar el mapa el juego vaciaría los tickets: se marca la semana actual.
+        if (p.plant_of_the_week && typeof p.plant_of_the_week === "object") p.plant_of_the_week.last_read_time = { date: now.getDate(), month: now.getMonth(), year: now.getFullYear() };
+      });
       localStorage.setItem("PvZ2_PlayerProperties", JSON.stringify(arr));
       await fetch("/api/b2/regalo", { method: "DELETE", headers: h, credentials: "same-origin" });
     } catch (e) {}
