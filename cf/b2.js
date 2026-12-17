@@ -143,6 +143,41 @@ export async function b2Api(request, env, url, uid, isAdmin, json) {
     }
     return json({ error: "method" }, 405);
   }
+  // Regalos de PvZ2 (tickets): los pone el administrador y cada persona los recoge una vez (se aplican al abrir CyberOS).
+  if (act === "regalo") {
+    if (!b2Ready(env, "u")) return json({ error: "no-b2" }, 503);
+    const mine = "regalos/" + uid + ".json";
+    if (request.method === "GET") {
+      const r = await s3(env, "u", "GET", mine);
+      if (r.status === 404) return json({}, 200, { "Cache-Control": "no-store" });
+      if (!r.ok) return json({ error: "b2", status: r.status }, 502);
+      let v = {}; try { v = JSON.parse(await r.text()) || {}; } catch (e) { v = {}; }
+      return json({ tickets: Math.max(0, Math.floor(Number(v.tickets) || 0)) }, 200, { "Cache-Control": "no-store" });
+    }
+    if (request.method === "DELETE") {
+      const r = await s3(env, "u", "DELETE", mine);
+      if (!r.ok && r.status !== 404) return json({ error: "b2", status: r.status }, 502);
+      return json({ ok: true });
+    }
+    if (request.method === "PUT") {
+      if (!isAdmin) return json({ error: "forbidden" }, 403);
+      let o; try { o = await request.json(); } catch (e) { return json({ error: "bad-json" }, 400); }
+      const n = Math.floor(Number(o && o.tickets));
+      const uids = Array.isArray(o && o.uids) ? o.uids.filter((x) => typeof x === "string" && /^[A-Za-z0-9]{10,40}$/.test(x)).slice(0, 300) : [];
+      if (!(n >= 1 && n <= 99999) || !uids.length) return json({ error: "bad-args" }, 400);
+      let done = 0;
+      for (const u of uids) {
+        const key = "regalos/" + u + ".json";
+        let prev = 0;
+        const g = await s3(env, "u", "GET", key);
+        if (g.ok) { try { prev = Math.max(0, Math.floor(Number(JSON.parse(await g.text()).tickets) || 0)); } catch (e) {} }
+        const w = await s3(env, "u", "PUT", key, JSON.stringify({ tickets: Math.min(99999, prev + n), t: Date.now() }), "application/json");
+        if (w.ok) done++;
+      }
+      return json({ ok: done === uids.length, done, total: uids.length });
+    }
+    return json({ error: "method" }, 405);
+  }
   // Estado de la última copia semanal (solo administrador).
   if (act === "status") {
     if (!isAdmin) return json({ error: "forbidden" }, 403);

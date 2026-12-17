@@ -111,6 +111,20 @@
 
   function apiHeaders() { return st.user.getIdToken().then(function (t) { return { Authorization: "Bearer " + t }; }); }
 
+  // Regalos del administrador para PvZ2 (tickets): se suman a la partida local y se piden una sola vez.
+  async function gift() {
+    try {
+      var raw = localStorage.getItem("PvZ2_PlayerProperties"); if (!raw) return;   // sin partida todavía: el regalo espera
+      var h = await apiHeaders(), r = await fetch("/api/b2/regalo", { headers: h, credentials: "same-origin" });
+      if (!r.ok) return;
+      var n = Math.floor(Number((await r.json()).tickets) || 0); if (n <= 0) return;
+      var arr = JSON.parse(raw); if (!Array.isArray(arr) || !arr.length) return;
+      arr.forEach(function (p) { if (p && typeof p === "object") p.ticket = (Number(p.ticket) || 0) + n; });
+      localStorage.setItem("PvZ2_PlayerProperties", JSON.stringify(arr));
+      await fetch("/api/b2/regalo", { method: "DELETE", headers: h, credentials: "same-origin" });
+    } catch (e) {}
+  }
+
   // Isaac va a Cloudflare D1 (pesa demasiado para Firestore).
   function score(json) {                                // progreso = bytes distintos de cero (igual que el servidor)
     try { var u = unb64(JSON.parse(json).b), n = 0; for (var i = 0; i < u.length; i++) if (u[i]) n++; return n; } catch (e) { return 0; }
@@ -211,7 +225,7 @@
     start: function (user, db) {
       st.uid = user.uid; st.db = db; st.user = user;
       return Promise.race([
-        pull().catch(function () {}),
+        pull().catch(function () {}).then(gift),
         new Promise(function (r) { setTimeout(r, WAIT); })
       ]).then(function () {
         if (st.started) return; st.started = true;
