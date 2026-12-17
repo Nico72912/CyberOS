@@ -180,6 +180,14 @@
       <button type="button" class="sh" data-sec="users" aria-expanded="false"><span class="si">👥</span><span class="st"><b>Usuarios</b><small id="subUsers">Cargando…</small></span><span class="more"><span class="m1">Ver más información</span><span class="m2">Ver menos</span></span><span class="sv" id="visUsers"></span></button>
       <div class="sb"><div class="sbw"><div class="sbi">
         <div class="bar2"><input id="uFind" type="search" placeholder="Buscar usuario…" style="flex:1;min-width:160px"></div>
+        <div class="sub" style="margin-bottom:12px">
+          <b>🎟 Regalar tickets de PvZ2</b>
+          <div class="btns" style="align-items:center">
+            <input id="gfN" type="number" min="1" max="99999" value="730" style="width:110px" aria-label="Cantidad de tickets">
+            <button type="button" class="pri" id="gfAll">A todos los que han jugado PvZ2</button>
+          </div>
+          <span id="gfMsg" class="note">Se les suman la próxima vez que abran CyberOS (o una pestaña nueva del juego). Los tickets de ese evento caducan cada sábado a medianoche según el reloj del juego; eso no se puede alargar desde aquí.</span>
+        </div>
         <div id="userBox"></div>
       </div></div></div>
     </section>
@@ -424,6 +432,7 @@
     var btns = (u.status === "approved" ? "<button class='bad' data-a='blocked' data-id='" + u.id + "'>Bloquear</button>" : "") +
       (u.status !== "approved" ? "<button class='ok' data-a='approved' data-id='" + u.id + "'>Aprobar</button>" : "") +
       "<button class='ok' data-a='d30' data-id='" + u.id + "'>+30 días</button><button data-a='unl' data-id='" + u.id + "'>Ilimitado</button>" +
+      "<button data-a='gift' data-id='" + u.id + "'>🎟 Tickets PvZ2</button>" +
       "<button data-a='act' data-name='" + esc(u.username) + "'>Ver actividad</button><button data-a='rec' data-id='" + u.id + "'>Código de recuperación</button><button class='bad' data-a='delete' data-id='" + u.id + "'>Borrar</button>";
     return "<div class='xr" + xcls(k) + "'><button type='button' class='xh' data-t='" + esc(k) + "' aria-label='Ver más información de " + esc(u.username) + "'><span class='av'>" + esc(String(u.username || "?").charAt(0).toUpperCase()) + "</span>" +
       "<span class='xn'><b>" + esc(u.username) + "</b><small>" + esc(u.name || "") + "</small></span><span class='xm'>" + bar + "</span><span class='tag " + TAGC[s] + "'>" + LBL[s] + "</span><span class='chev'></span></button>" +
@@ -479,6 +488,7 @@ document.addEventListener("click", function (e) {
     if (a === "copy") { navigator.clipboard && navigator.clipboard.writeText(pretty(id)); b.textContent = "Copiada"; return; }
     if (a === "deltok") { if (confirm("¿Borrar esta clave?")) S.db.collection("tokens").doc(id).delete(); return; }
     if (a === "rec") return recoveryCode(id, b);
+    if (a === "gift") return giftTickets([id], b);
     if (a === "d30") return addDays(id, 30);
     if (a === "unl") return S.db.collection("users").doc(id).update({ status: "approved", unlimited: true });
     if (a === "delete") {
@@ -504,6 +514,23 @@ document.addEventListener("click", function (e) {
     var r = await fetch("/api/b2/" + path, { method: method || "GET", headers: h, body: body ? JSON.stringify(body) : undefined });
     return { ok: r.ok, j: await r.json().catch(function () { return {}; }) };
   }
+  async function giftTickets(uids, btn) {
+    var n = Math.floor(Number($("gfN").value)), msg = $("gfMsg");
+    if (!(n >= 1 && n <= 99999)) { msg.textContent = "Pon una cantidad entre 1 y 99999."; return; }
+    if (!uids.length) { msg.textContent = "Nadie ha jugado PvZ2 todavía."; return; }
+    if (!confirm("¿Regalar " + n + " tickets a " + uids.length + " persona(s)?")) return;
+    if (btn) btn.disabled = true; msg.textContent = "Enviando…";
+    try {
+      var r = await b2Api("regalo", "PUT", { uids: uids, tickets: n });
+      msg.textContent = r.ok && r.j.ok ? "✔ Regalo enviado a " + r.j.done + " persona(s). Lo recibirán al abrir CyberOS." : "No se pudo enviar (" + (r.j.error || (r.j.done + " de " + r.j.total)) + ").";
+    } catch (e) { msg.textContent = "No se pudo enviar."; }
+    if (btn) btn.disabled = false;
+  }
+  $("gfAll").onclick = function () {
+    var names = {}; acts.forEach(function (a) { var p = String(a.page || ""); if (p.indexOf("juego:") === 0 && /pvz|plants vs|gardendless/i.test(p)) names[a.username] = 1; });
+    var ids = users.filter(function (u) { return names[u.username]; }).map(function (u) { return u.id; });
+    giftTickets(ids, $("gfAll"));
+  };
   async function b2Last() {
     var el = document.getElementById("b2Last");
     try {
