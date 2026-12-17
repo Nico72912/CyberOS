@@ -180,6 +180,8 @@ function decorate(res, env) {
   if (/^(text\/(html|css|javascript|plain)|application\/javascript)\s*$/i.test(type)) out.headers.set("Content-Type", type.trim() + "; charset=utf-8");
   if (out.status === 200 && type.includes("text/html")) {
     return new HTMLRewriter()
+      // Pestañas nuevas ("New Tab"): bajan la partida de la nube antes de arrancar el juego (ver cyberos-tabsync.js).
+      .on("head", { element(el) { el.prepend('<script>try{if(top===self&&localStorage.getItem("cyb_tabsync"))document.write(\'<script src="/cyberos-tabsync.js"><\\/script>\')}catch(e){}</script>', { html: true }); } })
       .on("body", { element(el) { el.append('<script src="/cyberos-cookies.js" defer></script><script src="/cyberos-errors.js" defer></script>', { html: true });
         // Analíticas sin cookies de Cloudflare: solo si defines el secreto/variable CF_BEACON_TOKEN.
         if (env && env.CF_BEACON_TOKEN && /^[a-f0-9]{16,64}$/i.test(env.CF_BEACON_TOKEN))
