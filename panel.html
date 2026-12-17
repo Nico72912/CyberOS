@@ -7,37 +7,128 @@
 <title>CyberOS · Panel de administrador</title>
 <link rel="shortcut icon" href="favicon.png">
 <style>
-  :root { --bg:#0b0f1a; --card:#141a2b; --line:#26304a; --text:#e8ecf6; --muted:#8c97b2; --accent:#4da3ff; --ok:#3ddc97; --bad:#ff6b6b; --warn:#ffc857; }
+  :root { --bg:#0c0a18; --card:#15122a; --card2:#1d1940; --line:#2c2757; --text:#eeeafc; --muted:#9c96c4; --accent:#8b5cf6; --cyan:#22d3ee; --ok:#3ddc97; --bad:#ff6b6b; --warn:#ffc857; --ex:#fb923c; }
   * { box-sizing: border-box; }
-  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
-  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:14px 20px; border-bottom:1px solid var(--line); background:var(--card); position:sticky; top:0; }
-  h1 { margin:0; font-size:1.1rem; }
-  main { max-width:980px; margin:0 auto; padding:20px 16px 60px; }
-  h2 { font-size:1rem; margin:28px 0 10px; color:var(--muted); font-weight:600; text-transform:uppercase; letter-spacing:.06em; }
-  .stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
-  .stat { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
-  .stat b { display:block; font-size:1.6rem; }
-  .stat span { color:var(--muted); font-size:.82rem; }
-  .box { background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:auto; }
-  table { width:100%; border-collapse:collapse; font-size:.9rem; min-width:560px; }
-  th, td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--line); white-space:nowrap; }
-  th { color:var(--muted); font-weight:600; font-size:.78rem; text-transform:uppercase; letter-spacing:.05em; }
-  tr:last-child td { border-bottom:0; }
-  .empty { padding:18px; color:var(--muted); }
-  button { font:inherit; cursor:pointer; border:1px solid var(--line); background:#0f1424; color:var(--text); border-radius:8px; padding:6px 10px; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; line-height:1.4; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 16px; border-bottom:1px solid var(--line); background:var(--card); position:sticky; top:0; z-index:5; }
+  h1 { margin:0; font-size:1.05rem; }
+  main { max-width:980px; margin:0 auto; padding:16px 14px 60px; display:flex; flex-direction:column; gap:12px; }
+  h3 { margin:0 0 8px; font-size:.92rem; color:var(--muted); font-weight:600; }
+  button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--card2); color:var(--text); border-radius:8px; padding:7px 11px; }
+  button:hover { border-color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
   button.ok { background:var(--ok); color:#03140c; border-color:transparent; font-weight:600; }
+  button.pri { background:var(--accent); color:#fff; border-color:transparent; font-weight:600; }
   button.bad { color:var(--bad); }
-  .tag { padding:2px 8px; border-radius:99px; font-size:.75rem; font-weight:600; }
-  .pending { background:#3a2f12; color:var(--warn); } .approved { background:#10301f; color:var(--ok); } .blocked { background:#3a1620; color:var(--bad); }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, a:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+  #app input, #app select, #app textarea { font:inherit; padding:8px 10px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--text); }
+  .empty { padding:14px 4px; color:var(--muted); }
+  .note { font-size:.8rem; color:var(--muted); }
+  .hide { display:none !important; }
+  .err { color:var(--bad); font-size:.85rem; min-height:1.2em; }
+  .tag { padding:2px 9px; border-radius:99px; font-size:.75rem; font-weight:600; white-space:nowrap; }
+  .pending { background:#3a2f12; color:var(--warn); } .approved { background:#10301f; color:var(--ok); } .blocked { background:#3a1620; color:var(--bad); } .tag.exp { background:#3a2210; color:var(--ex); }
+  .pill { padding:3px 10px; border-radius:99px; font-size:.8rem; font-weight:600; display:inline-block; }
+  .pill.ok { background:#10301f; color:var(--ok); } .pill.bad { background:#3a1620; color:var(--bad); } .pill.warn { background:#3a2f12; color:var(--warn); }
+  .webbtn { display:inline-block; background:var(--accent); color:#fff; font-weight:700; text-decoration:none; padding:7px 12px; border-radius:8px; margin-right:6px; }
+
+  /* acceso */
   .gate { min-height:100vh; display:grid; place-items:center; padding:16px; }
   .gate form { width:100%; max-width:340px; background:var(--card); border:1px solid var(--line); border-radius:14px; padding:22px; }
-  .gate input { width:100%; padding:10px 12px; margin:6px 0 12px; border-radius:10px; border:1px solid var(--line); background:#0f1424; color:var(--text); font:inherit; }
-  .gate .go { width:100%; background:var(--accent); color:#04101f; font-weight:700; padding:11px; }
-  .err { color:var(--bad); font-size:.85rem; min-height:1.2em; }
-  .hide { display:none; }
-  .webbtn { display:inline-block; background:var(--accent); color:#04101f; font-weight:700; text-decoration:none; padding:7px 12px; border-radius:8px; margin-right:6px; }
-  #app input { font:inherit; padding:7px 9px; border-radius:8px; border:1px solid var(--line); background:#0f1424; color:var(--text); }
-  .tag.exp { background:#3a1620; color:var(--bad); }
+  .gate input { width:100%; padding:10px 12px; margin:6px 0 12px; border-radius:10px; border:1px solid var(--line); background:var(--bg); color:var(--text); font:inherit; }
+  .gate .go { width:100%; background:var(--accent); color:#fff; font-weight:700; padding:11px; }
+
+  /* números y barras */
+  .kpis { display:grid; grid-template-columns:repeat(2,1fr); gap:10px; }
+  @media (min-width:640px) { .kpis { grid-template-columns:repeat(4,1fr); } }
+  .kpi { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:12px 14px; display:flex; flex-direction:column; gap:6px; }
+  .kpi b { font-size:2rem; line-height:1; }
+  .kpi span { color:var(--muted); font-size:.82rem; }
+  .kpi small { color:var(--muted); font-size:.74rem; }
+  .mbar { display:block; height:6px; border-radius:99px; background:var(--line); overflow:hidden; min-width:50px; flex:1; }
+  .mbar i { display:block; height:100%; background:var(--accent); border-radius:99px; transition:width .5s; }
+  .seg { display:flex; height:14px; border-radius:99px; overflow:hidden; gap:2px; background:var(--line); }
+  .seg i { display:block; min-width:5px; }
+  .leg { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:8px; font-size:.8rem; color:var(--muted); }
+  .leg u { display:inline-block; width:9px; height:9px; border-radius:3px; margin-right:5px; text-decoration:none; }
+  .leg b { color:var(--text); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:14px; }
+  .cols { display:grid; grid-template-columns:1fr; gap:12px; }
+  @media (min-width:720px) { .cols { grid-template-columns:1fr 1fr; } }
+  .hb { display:grid; grid-template-columns:minmax(70px,36%) 1fr auto; gap:10px; align-items:center; padding:5px 0; font-size:.88rem; }
+  .hb span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .tr { height:10px; background:var(--line); border-radius:99px; overflow:hidden; }
+  .tr i { display:block; height:100%; background:linear-gradient(90deg,var(--accent),var(--cyan)); border-radius:99px; }
+  .chart { display:flex; align-items:stretch; gap:5px; height:130px; }
+  .col { flex:1; display:flex; flex-direction:column; align-items:center; font-size:.68rem; color:var(--muted); min-width:0; }
+  .col .bw { flex:1; width:100%; display:flex; align-items:flex-end; }
+  .col i { display:block; width:100%; border-radius:5px 5px 2px 2px; background:var(--accent); min-height:3px; }
+  .col.now i { background:var(--cyan); }
+  .chead { display:flex; justify-content:space-between; gap:10px; flex-wrap:wrap; align-items:baseline; margin-bottom:10px; }
+  .chead h3 { margin:0; }
+  .axis { display:flex; justify-content:space-between; color:var(--muted); font-size:.68rem; margin-top:4px; }
+
+  /* secciones que se amplían */
+  .sec { background:var(--card); border:1px solid var(--line); border-radius:14px; }
+  .sec.alert { border-color:var(--warn); }
+  .sh { width:100%; display:grid; grid-template-columns:auto 1fr auto; gap:8px 12px; align-items:center; text-align:left; background:none; border:0; padding:14px; border-radius:14px; color:inherit; }
+  .si { font-size:1.25rem; width:38px; height:38px; display:grid; place-items:center; background:var(--card2); border-radius:10px; }
+  .st b { display:block; font-size:1rem; }
+  .st small { color:var(--muted); font-size:.82rem; }
+  .sv { grid-column:1 / -1; }
+  .sv:empty { display:none; }
+  .more { font-size:.8rem; color:var(--cyan); display:flex; gap:7px; align-items:center; white-space:nowrap; }
+  .more::after, .chev::after { content:""; width:7px; height:7px; border-right:2px solid currentColor; border-bottom:2px solid currentColor; transform:rotate(45deg); transition:transform .2s; margin-bottom:3px; }
+  .sec.open > .sh .more::after, .xr.open > .xh .chev::after { transform:rotate(-135deg); margin-bottom:-2px; }
+  .m2 { display:none; } .sec.open > .sh .m1 { display:none; } .sec.open > .sh .m2 { display:inline; }
+  @media (max-width:520px) { .sh { grid-template-columns:auto 1fr; } .more { grid-column:1 / -1; justify-content:flex-end; } }
+  .sb { display:grid; grid-template-rows:0fr; transition:grid-template-rows .25s ease; }
+  .sec.open > .sb { grid-template-rows:1fr; }
+  .sbw { overflow:hidden; min-height:0; }
+  .sec:not(.open) > .sb > .sbw { visibility:hidden; }
+  .sbi { padding:2px 14px 14px; }
+  @media (prefers-reduced-motion:reduce) { .sb, .mbar i, .more::after, .chev::after { transition:none; } }
+
+  /* filas que se amplían */
+  .xr { border-top:1px solid var(--line); }
+  .xh { width:100%; display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; text-align:left; background:none; border:0; border-radius:0; padding:10px 2px; color:inherit; }
+  .xh:hover { background:rgba(139,92,246,.07); border-color:transparent; }
+  .av { width:34px; height:34px; border-radius:50%; background:var(--card2); display:grid; place-items:center; font-weight:700; color:var(--cyan); flex:none; }
+  .xn { flex:1; min-width:120px; }
+  .xn b { display:block; overflow:hidden; text-overflow:ellipsis; }
+  .xn small { color:var(--muted); font-size:.78rem; }
+  .xm { display:flex; align-items:center; gap:6px; width:120px; font-size:.78rem; color:var(--muted); }
+  .chev { color:var(--muted); display:flex; }
+  .xd { display:none; padding:2px 2px 14px 46px; }
+  .xr.open > .xd { display:block; }
+  @media (max-width:520px) { .xd { padding-left:2px; } }
+  .kv { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px 16px; margin-bottom:12px; font-size:.85rem; }
+  .kv small { display:block; color:var(--muted); font-size:.74rem; }
+  .btns { display:flex; flex-wrap:wrap; gap:8px; }
+  .xr .hb.extra { display:none; }
+  .xr.open .hb.extra { display:grid; }
+  .moreb { margin-top:8px; background:none; color:var(--cyan); border-color:var(--line); font-size:.82rem; }
+  .xr .moreb .m2 { display:none; } .xr.open .moreb .m1 { display:none; } .xr.open .moreb .m2 { display:inline; }
+  .xr.lst { border-top:0; }
+
+  /* claves, juegos, actividad */
+  .frm { display:flex; flex-wrap:wrap; gap:10px; align-items:end; padding:12px; background:var(--card2); border-radius:12px; margin-bottom:12px; }
+  .frm label { font-size:.8rem; color:var(--muted); }
+  .bar2 { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:12px; }
+  .tk { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:9px 2px; border-top:1px solid var(--line); }
+  .tk code { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.95rem; letter-spacing:.04em; flex:1; min-width:170px; }
+  .gg { display:grid; grid-template-columns:repeat(auto-fill,minmax(150px,1fr)); gap:10px; }
+  .gc { background:var(--card2); border-radius:12px; overflow:hidden; display:flex; flex-direction:column; }
+  .gc img { width:100%; aspect-ratio:16/10; object-fit:cover; display:block; background:var(--line); }
+  .gc div { padding:8px 10px 10px; display:flex; flex-direction:column; gap:6px; flex:1; }
+  .gc small { color:var(--muted); }
+  .ar { display:grid; grid-template-columns:8px minmax(70px,.5fr) 1fr auto; gap:10px; align-items:center; padding:7px 0; border-top:1px solid var(--line); font-size:.86rem; }
+  .ar i { width:8px; height:8px; border-radius:50%; background:var(--accent); }
+  .ar.bad i { background:var(--bad); } .ar.bad { background:rgba(255,107,107,.07); }
+  .ar time { color:var(--muted); font-size:.76rem; }
+  .ar span { overflow:hidden; text-overflow:ellipsis; }
+  .sub { background:var(--card2); border-radius:12px; padding:12px; display:flex; flex-direction:column; gap:10px; }
+  .sub + .sub { margin-top:12px; }
 </style>
 </head>
 <body>
@@ -70,78 +161,114 @@
     <span><a href="class.html" class="webbtn">Ir a la web →</a> <button id="out" type="button">Salir</button></span>
   </header>
   <main>
-    <div class="stats">
-      <div class="stat"><b id="sPend">0</b><span>Solicitudes pendientes</span></div>
-      <div class="stat"><b id="sOk">0</b><span>Usuarios aprobados</span></div>
-      <div class="stat"><b id="sDay">0</b><span>Activos en 24 h</span></div>
+    <div class="kpis">
+      <div class="kpi"><span>Pendientes</span><b id="sPend">0</b><span class="mbar"><i id="sPendB" style="width:0;background:var(--warn)"></i></span><small id="sPendS"></small></div>
+      <div class="kpi"><span>Aprobados</span><b id="sOk">0</b><span class="mbar"><i id="sOkB" style="width:0;background:var(--ok)"></i></span><small id="sOkS"></small></div>
+      <div class="kpi"><span>Activos en 24 h</span><b id="sDay">0</b><span class="mbar"><i id="sDayB" style="width:0"></i></span><small id="sDayS"></small></div>
+      <div class="kpi"><span>Visitantes en 7 días</span><b id="sVis">0</b><span class="mbar"><i id="sVisB" style="width:0;background:var(--cyan)"></i></span><small id="sVisS"></small></div>
     </div>
 
-    <h2>Claves de acceso</h2>
-    <form id="tokForm" class="box" style="padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:end">
-      <label style="font-size:.8rem;color:var(--muted)">Días<br><input id="tDays" type="number" min="0" max="3650" value="30" style="width:90px"></label>
-      <label style="font-size:.8rem;color:var(--muted)">Cantidad<br><input id="tQty" type="number" min="1" max="20" value="1" style="width:90px"></label>
-      <label style="font-size:.8rem;color:var(--muted)">Nota (para quién)<br><input id="tNote" type="text" maxlength="40" style="width:200px"></label>
-      <button class="ok" type="submit">Generar clave</button>
-      <span style="font-size:.8rem;color:var(--muted)">0 días = acceso ilimitado. Los días cuentan desde que la persona canjea la clave.</span>
-    </form>
-    <div class="box" id="tokBox" style="margin-top:10px"></div>
+    <div class="card"><h3>Estado de las cuentas</h3><div id="segUsers"></div></div>
+    <div id="statsBox"></div>
 
-    <h2>Copias en Backblaze</h2>
-    <div class="box" style="padding:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-      <button type="button" id="b2Test">Probar conexión</button>
-      <button type="button" id="b2Bk">Hacer copia ahora</button>
-      <span id="b2Msg" style="font-size:.85rem;color:var(--muted)">La copia automática se hace cada domingo de madrugada.</span>
-      <div id="b2Last" style="flex-basis:100%;font-size:.9rem">Última copia: comprobando…</div>
-    </div>
+    <section class="sec" id="s-pend">
+      <button type="button" class="sh" data-sec="pend" aria-expanded="false"><span class="si">🔔</span><span class="st"><b>Solicitudes pendientes</b><small id="subPend">Cargando…</small></span><span class="more"><span class="m1">Ver más información</span><span class="m2">Ver menos</span></span></button>
+      <div class="sb"><div class="sbw"><div class="sbi"><div id="pendBox"></div></div></div></div>
+    </section>
 
-    <h2>Aviso para todos</h2>
-    <div class="box" style="padding:14px;display:flex;flex-direction:column;gap:10px">
-      <div id="avNow" style="font-size:.85rem;color:var(--muted)">Cargando…</div>
-      <textarea id="avText" maxlength="300" rows="2" placeholder="Ej.: Hoy a las 22:00 habrá mantenimiento." style="width:100%;box-sizing:border-box;padding:10px;border-radius:8px;border:1px solid var(--line);background:inherit;color:inherit;font:inherit"></textarea>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
-        <select id="avTipo" style="padding:8px;border-radius:8px;border:1px solid var(--line);background:inherit;color:inherit"><option value="info">📢 Información</option><option value="aviso">⚠ Aviso importante</option></select>
-        <button type="button" id="avPub">Publicar</button>
-        <button type="button" id="avDel">Quitar aviso</button>
-      </div>
-    </div>
+    <section class="sec" id="s-users">
+      <button type="button" class="sh" data-sec="users" aria-expanded="false"><span class="si">👥</span><span class="st"><b>Usuarios</b><small id="subUsers">Cargando…</small></span><span class="more"><span class="m1">Ver más información</span><span class="m2">Ver menos</span></span><span class="sv" id="visUsers"></span></button>
+      <div class="sb"><div class="sbw"><div class="sbi">
+        <div class="bar2"><input id="uFind" type="search" placeholder="Buscar usuario…" style="flex:1;min-width:160px"></div>
+        <div id="userBox"></div>
+      </div></div></div>
+    </section>
 
-    <h2>Estadísticas</h2>
-    <div class="box" id="statsBox" style="padding:14px"></div>
+    <section class="sec" id="s-rep">
+      <button type="button" class="sh" data-sec="rep" aria-expanded="false"><span class="si">🛠</span><span class="st"><b>Juegos rotos y peticiones</b><small id="subRep">Cargando…</small></span><span class="more"><span class="m1">Ver más información</span><span class="m2">Ver menos</span></span><span class="sv" id="visRep"></span></button>
+      <div class="sb"><div class="sbw"><div class="sbi">
+        <h3>Juegos reportados</h3><div id="repBox"></div>
+        <div id="hidBox" style="margin-top:8px"></div>
+        <h3 style="margin-top:16px">Peticiones de juegos</h3><div id="reqBox"></div>
+      </div></div></div>
+    </section>
 
-    <h2>Juegos reportados</h2>
-    <div class="box" id="repBox"></div>
-    <h2>Peticiones de juegos</h2>
-    <div class="box" id="reqBox"></div>
-    <div class="box" id="hidBox" style="margin-top:10px"></div>
+    <section class="sec" id="s-tok">
+      <button type="button" class="sh" data-sec="tok" aria-expanded="false"><span class="si">🔑</span><span class="st"><b>Claves de acceso</b><small id="subTok">Cargando…</small></span><span class="more"><span class="m1">Ver más información</span><span class="m2">Ver menos</span></span><span class="sv" id="visTok"></span></button>
+      <div class="sb"><div class="sbw"><div class="sbi">
+        <div class="bar2"><button type="button" class="pri" data-f="fTok">＋ Nueva clave</button></div>
+        <div class="fold hide" id="fTok">
+          <form id="tokForm" class="frm">
+            <label>Días<br><input id="tDays" type="number" min="0" max="3650" value="30" style="width:90px"></label>
+            <label>Cantidad<br><input id="tQty" type="number" min="1" max="20" value="1" style="width:90px"></label>
+            <label>Nota (para quién)<br><input id="tNote" type="text" maxlength="40" style="width:200px"></label>
+            <button class="ok" type="submit">Generar clave</button>
+            <span class="note" style="flex-basis:100%">0 días = acceso ilimitado. Los días cuentan desde que la persona canjea la clave. Al generar se copian al portapapeles.</span>
+          </form>
+        </div>
+        <div id="tokBox"></div>
+      </div></div></div>
+    </section>
 
-    <h2>Juegos de Steam</h2>
-    <form id="gameForm" class="box" style="padding:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:end">
-      <label style="font-size:.8rem;color:var(--muted)">Nombre<br><input id="gName" type="text" maxlength="60" required style="width:200px"></label>
-      <label style="font-size:.8rem;color:var(--muted)">Imagen<br><input id="gImg" type="file" accept="image/*,.svg" required></label>
-      <label style="font-size:.8rem;color:var(--muted)">Archivo HTML<br><input id="gFile" type="file" accept=".html,.htm,text/html"></label>
-      <label style="font-size:.8rem;color:var(--muted)">o dirección del juego<br><input id="gUrl" type="url" placeholder="https://..." style="width:230px"></label>
-      <label style="font-size:.8rem;color:var(--muted)">o enlace de GitHub<br><input id="gGh" type="url" placeholder="https://github.com/usuario/repo" style="width:260px"></label>
-      <span id="gGhMsg" style="font-size:.8rem;color:var(--muted);flex-basis:100%"></span>
-      <button class="ok" type="submit" id="gBtn">Añadir juego</button><button type="button" id="gCancel" class="hide">Cancelar edición</button>
-      <span id="gMsg" style="font-size:.8rem;color:var(--muted);flex-basis:100%">El HTML debe ser un solo archivo (máx. 700 KB, con todo dentro). Si el juego tiene varios archivos, súbelo a un hosting y pon su dirección.</span>
-    </form>
-    <div class="box" style="padding:14px;margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:end">
-      <label style="font-size:.8rem;color:var(--muted)">Importar lista (.json)<br><input id="jFile" type="file" accept=".json,application/json"></label>
-      <button type="button" id="jBtn">Importar</button>
-      <span id="jMsg" style="font-size:.8rem;color:var(--muted);flex-basis:100%">Formato: [{"name":"Juego","cover":"https://…/portada.svg","github":"https://github.com/usuario/repo"}] (en vez de github puedes usar "url").</span>
-    </div>
-    <div class="box" id="gameBox" style="margin-top:10px"></div>
+    <section class="sec" id="s-games">
+      <button type="button" class="sh" data-sec="games" aria-expanded="false"><span class="si">🎮</span><span class="st"><b>Juegos de Steam</b><small id="subGames">Cargando…</small></span><span class="more"><span class="m1">Ver más información</span><span class="m2">Ver menos</span></span></button>
+      <div class="sb"><div class="sbw"><div class="sbi">
+        <div class="bar2"><button type="button" class="pri" data-f="fGame">＋ Añadir juego</button><button type="button" data-f="fImp">Importar lista</button></div>
+        <div class="fold hide" id="fGame">
+          <form id="gameForm" class="frm">
+            <label>Nombre<br><input id="gName" type="text" maxlength="60" required style="width:200px"></label>
+            <label>Imagen<br><input id="gImg" type="file" accept="image/*,.svg" required></label>
+            <label>Archivo HTML<br><input id="gFile" type="file" accept=".html,.htm,text/html"></label>
+            <label>o dirección del juego<br><input id="gUrl" type="url" placeholder="https://..." style="width:230px"></label>
+            <label>o enlace de GitHub<br><input id="gGh" type="url" placeholder="https://github.com/usuario/repo" style="width:260px"></label>
+            <span id="gGhMsg" class="note" style="flex-basis:100%"></span>
+            <button class="ok" type="submit" id="gBtn">Añadir juego</button><button type="button" id="gCancel" class="hide">Cancelar edición</button>
+            <span id="gMsg" class="note" style="flex-basis:100%">El HTML debe ser un solo archivo (máx. 700 KB, con todo dentro). Si el juego tiene varios archivos, súbelo a un hosting y pon su dirección.</span>
+          </form>
+        </div>
+        <div class="fold hide" id="fImp">
+          <div class="frm">
+            <label>Importar lista (.json)<br><input id="jFile" type="file" accept=".json,application/json"></label>
+            <button type="button" id="jBtn">Importar</button>
+            <span id="jMsg" class="note" style="flex-basis:100%">Formato: [{"name":"Juego","cover":"https://…/portada.svg","github":"https://github.com/usuario/repo"}] (en vez de github puedes usar "url").</span>
+          </div>
+        </div>
+        <div id="gameBox"></div>
+      </div></div></div>
+    </section>
 
-    <h2>Solicitudes pendientes (antiguas)</h2>
-    <div class="box" id="pendBox"></div>
+    <section class="sec" id="s-act">
+      <button type="button" class="sh" data-sec="act" aria-expanded="false"><span class="si">📈</span><span class="st"><b>Actividad reciente</b><small id="subAct">Cargando…</small></span><span class="more"><span class="m1">Ver más información</span><span class="m2">Ver menos</span></span></button>
+      <div class="sb"><div class="sbw"><div class="sbi">
+        <div class="bar2">
+          <label class="note">Ver a: <select id="actUser"><option value="">Todos</option></select></label>
+          <label class="note"><input type="checkbox" id="actWarn"> Solo intentos de entrar al panel</label>
+        </div>
+        <div id="actBox"></div>
+      </div></div></div>
+    </section>
 
-    <h2>Usuarios</h2>
-    <div class="box" id="userBox"></div>
-
-    <h2>Actividad reciente</h2>
-    <div style="margin-bottom:8px"><label style="font-size:.85rem;color:var(--muted)">Ver a: <select id="actUser" style="font:inherit;padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:#0f1424;color:var(--text)"><option value="">Todos</option></select></label>
-      <label style="font-size:.85rem;color:var(--muted);margin-left:10px"><input type="checkbox" id="actWarn"> Solo intentos de entrar al panel</label></div>
-    <div class="box" id="actBox"></div>
+    <section class="sec" id="s-sys">
+      <button type="button" class="sh" data-sec="sys" aria-expanded="false"><span class="si">☁</span><span class="st"><b>Copias y aviso para todos</b><small id="subSys">Comprobando la última copia…</small></span><span class="more"><span class="m1">Ver más información</span><span class="m2">Ver menos</span></span></button>
+      <div class="sb"><div class="sbw"><div class="sbi">
+        <div class="sub">
+          <b>Copias en Backblaze</b>
+          <div class="btns"><button type="button" id="b2Test">Probar conexión</button><button type="button" id="b2Bk" class="pri">Hacer copia ahora</button></div>
+          <span id="b2Msg" class="note">La copia automática se hace cada domingo de madrugada.</span>
+          <div id="b2Last">Última copia: comprobando…</div>
+        </div>
+        <div class="sub">
+          <b>Aviso para todos</b>
+          <div id="avNow" class="note">Cargando…</div>
+          <textarea id="avText" maxlength="300" rows="2" placeholder="Ej.: Hoy a las 22:00 habrá mantenimiento." style="width:100%"></textarea>
+          <div class="btns" style="align-items:center">
+            <select id="avTipo"><option value="info">📢 Información</option><option value="aviso">⚠ Aviso importante</option></select>
+            <button type="button" id="avPub" class="pri">Publicar</button>
+            <button type="button" id="avDel">Quitar aviso</button>
+          </div>
+        </div>
+      </div></div></div>
+    </section>
   </main>
 </div>
 
@@ -194,11 +321,15 @@
   }
   function pretty(c) { return c.replace(/(.{4})(?=.)/g, "$1-"); }
   function renderTokens(list) {
-    $("tokBox").innerHTML = list.length ? "<table><tr><th>Clave</th><th>Días</th><th>Nota</th><th>Estado</th><th></th></tr>" + list.map(function (t) {
+    var free = list.filter(function (t) { return !t.usedBy; }).length, used = list.length - free;
+    var parts = [{ n: free, c: "var(--warn)", l: "Libres" }, { n: used, c: "var(--ok)", l: "Usadas" }];
+    $("subTok").textContent = list.length ? free + " libre(s), " + used + " usada(s)" : "Aún no hay claves";
+    setHtml("visTok", list.length ? seg(parts) + leg(parts) : "");
+    $("tokBox").innerHTML = list.length ? list.map(function (t) {
       var st = t.usedBy ? "<span class='tag approved'>Usada</span>" : "<span class='tag pending'>Libre</span>";
-      return "<tr><td style='font-family:monospace'>" + esc(pretty(t.id)) + "</td><td>" + (t.days > 0 ? esc(t.days) : "Ilimitado") + "</td><td>" + esc(t.note) + "</td><td>" + st + "</td>" +
-        "<td><button data-a='copy' data-id='" + t.id + "'>Copiar</button> <button class='bad' data-a='deltok' data-id='" + t.id + "'>Borrar</button></td></tr>";
-    }).join("") + "</table>" : "<div class='empty'>Aún no hay claves. Genera una arriba.</div>";
+      return "<div class='tk'><code>" + esc(pretty(t.id)) + "</code><span class='note'>" + (t.days > 0 ? esc(t.days) + " días" : "Ilimitado") + (t.note ? ", " + esc(t.note) : "") + "</span>" + st +
+        "<button data-a='copy' data-id='" + t.id + "'>Copiar</button><button class='bad' data-a='deltok' data-id='" + t.id + "'>Borrar</button></div>";
+    }).join("") : "<div class='empty'>Aún no hay claves. Pulsa «Nueva clave».</div>";
   }
   $("tokForm").addEventListener("submit", async function (ev) {
     ev.preventDefault();
@@ -246,45 +377,105 @@
       else $("pinErr").textContent = "PIN incorrecto (" + (5 - tries) + " intentos).";
     };
   }
-  var users = [], acts = [], games = [], reports = [], hiddenList = [], editId = null;
+    var users = [], acts = [], games = [], reports = [], hiddenList = [], editId = null;
+  var openX = {}, actLimit = 30, firstPend = true;
   function isWarn(a) { return String(a.page || "").indexOf("INTENTO") >= 0; }
+  function pct(n, t) { return t > 0 ? Math.max(0, Math.min(100, Math.round(n / t * 100))) : 0; }
+  function setHtml(id, h) { var el = $(id); if (el) el.innerHTML = h; }
+  function setKpi(id, n, p, sub) { $(id).textContent = n; $(id + "B").style.width = p + "%"; $(id + "S").textContent = sub; }
+  function seg(parts) {
+    var on = parts.filter(function (p) { return p.n > 0; });
+    if (!on.length) return "<div class='seg'><i style='flex:1;background:var(--line)'></i></div>";
+    return "<div class='seg'>" + on.map(function (p) { return "<i title='" + esc(p.l) + ": " + p.n + "' style='flex:" + p.n + ";background:" + p.c + "'></i>"; }).join("") + "</div>";
+  }
+  function leg(parts) { return "<div class='leg'>" + parts.map(function (p) { return "<span><u style='background:" + p.c + "'></u>" + esc(p.l) + " <b>" + p.n + "</b></span>"; }).join("") + "</div>"; }
+  function toggleSec(id, force) {
+    var el = $("s-" + id); if (!el) return;
+    var open = force === undefined ? !el.classList.contains("open") : force;
+    el.classList.toggle("open", open); el.querySelector(".sh").setAttribute("aria-expanded", open ? "true" : "false");
+  }
+  var xcls = function (k) { return openX[k] ? " open" : ""; };
+
   function renderActs() {
     var who = $("actUser").value, warn = $("actWarn").checked;
     var list = acts.filter(function (a) { return (!who || a.username === who) && (!warn || isWarn(a)); });
-    $("actBox").innerHTML = !list.length ? "<div class='empty'>Sin actividad con ese filtro.</div>" :
-      "<table><tr><th>Usuario</th><th>Página</th><th>Cuándo</th></tr>" + list.map(function (a) {
-        var bad = isWarn(a);
-        return "<tr" + (bad ? " style='background:#2a1018'" : "") + "><td>" + esc(a.username) + "</td><td>" + (bad ? "<span class='tag exp'>" + esc(a.page) + "</span>" : esc(a.page)) + "</td><td>" + when(a.ts) + "</td></tr>";
-      }).join("") + "</table>";
+    var shown = list.slice(0, actLimit);
+    $("actBox").innerHTML = !list.length ? "<div class='empty'>Sin actividad con ese filtro.</div>" : shown.map(function (a) {
+      var bad = isWarn(a), p = String(a.page || ""), pg = p.indexOf("juego:") === 0 ? "🎮 " + p.slice(6) : p;
+      return "<div class='ar" + (bad ? " bad" : "") + "'><i></i><b>" + esc(a.username) + "</b><span>" + esc(pg) + "</span><time>" + when(a.ts) + "</time></div>";
+    }).join("") + (list.length > shown.length ? "<button type='button' class='moreb' data-t='actmore'>Ver más (" + (list.length - shown.length) + " restantes)</button>" : "");
+    var nw = acts.filter(isWarn).length;
+    $("subAct").textContent = acts.length + " acciones recientes" + (nw ? ", " + nw + " intento(s) de entrar al panel" : "");
+    renderStats();
   }
-  var _ra = renderActs; renderActs = function () { _ra(); renderStats(); };
-  $("actUser").onchange = renderActs; $("actWarn").onchange = renderActs;
+  $("actUser").onchange = function () { actLimit = 30; renderActs(); }; $("actWarn").onchange = function () { actLimit = 30; renderActs(); };
+
+  var LBL = { ok: "Activo", pending: "Pendiente", blocked: "Bloqueado", exp: "Caducada" }, TAGC = { ok: "approved", pending: "pending", blocked: "blocked", exp: "exp" };
+  function userState(u) {
+    if (u.status === "approved") { var e = expOf(u); return e !== null && e <= Date.now() ? "exp" : "ok"; }
+    return u.status === "blocked" ? "blocked" : "pending";
+  }
+  function userRow(u) {
+    var s = userState(u), k = "u:" + u.id, e = expOf(u), left = e === null ? null : Math.ceil((e - Date.now()) / 864e5), bar = "";
+    if (u.status === "approved") {
+      if (e === null) bar = "<span class='mbar'><i style='width:100%;background:var(--cyan)'></i></span><em style='font-style:normal'>∞</em>";
+      else { var tot = u.trialDays > 0 ? u.trialDays : 30, p = pct(left, tot); bar = "<span class='mbar'><i style='width:" + p + "%;background:" + (left <= 0 ? "var(--bad)" : left <= 7 ? "var(--warn)" : "var(--ok)") + "'></i></span><em style='font-style:normal'>" + Math.max(0, left) + " d</em>"; }
+    }
+    var btns = (u.status === "approved" ? "<button class='bad' data-a='blocked' data-id='" + u.id + "'>Bloquear</button>" : "") +
+      (u.status !== "approved" ? "<button class='ok' data-a='approved' data-id='" + u.id + "'>Aprobar</button>" : "") +
+      "<button class='ok' data-a='d30' data-id='" + u.id + "'>+30 días</button><button data-a='unl' data-id='" + u.id + "'>Ilimitado</button>" +
+      "<button data-a='act' data-name='" + esc(u.username) + "'>Ver actividad</button><button data-a='rec' data-id='" + u.id + "'>Código de recuperación</button><button class='bad' data-a='delete' data-id='" + u.id + "'>Borrar</button>";
+    return "<div class='xr" + xcls(k) + "'><button type='button' class='xh' data-t='" + esc(k) + "' aria-label='Ver más información de " + esc(u.username) + "'><span class='av'>" + esc(String(u.username || "?").charAt(0).toUpperCase()) + "</span>" +
+      "<span class='xn'><b>" + esc(u.username) + "</b><small>" + esc(u.name || "") + "</small></span><span class='xm'>" + bar + "</span><span class='tag " + TAGC[s] + "'>" + LBL[s] + "</span><span class='chev'></span></button>" +
+      "<div class='xd'><div class='kv'><div><small>Nombre</small>" + esc(u.name || "—") + "</div><div><small>Acceso</small>" + expText(u) + "</div><div><small>Última conexión</small>" + when(u.lastSeen) + "</div><div><small>Se registró</small>" + when(u.createdAt) + "</div></div><div class='btns'>" + btns + "</div></div></div>";
+  }
+  function renderUserList() {
+    var q = ($("uFind").value || "").trim().toLowerCase();
+    var l = users.filter(function (u) { return !q || String(u.username || "").toLowerCase().indexOf(q) >= 0 || String(u.name || "").toLowerCase().indexOf(q) >= 0; });
+    $("userBox").innerHTML = !users.length ? "<div class='empty'>Aún no hay usuarios.</div>" : !l.length ? "<div class='empty'>Nadie coincide con la búsqueda.</div>" : l.map(userRow).join("");
+  }
+  $("uFind").oninput = renderUserList;
 
   function render(list) {
-    users = list; renderStats();
+    users = list;
+    var c = { ok: 0, exp: 0, pending: 0, blocked: 0 };
+    users.forEach(function (u) { c[userState(u)]++; });
     var pend = users.filter(function (u) { return u.status === "pending"; });
-    var day = users.filter(function (u) { return u.lastSeen && u.lastSeen.toDate && Date.now() - u.lastSeen.toDate().getTime() < 864e5; });
-    $("sPend").textContent = pend.length;
-    $("sOk").textContent = users.filter(function (u) { return u.status === "approved"; }).length;
-    $("sDay").textContent = day.length;
+    var day = users.filter(function (u) { return u.lastSeen && u.lastSeen.toDate && Date.now() - u.lastSeen.toDate().getTime() < 864e5; }).length;
+    var n = users.length;
+    setKpi("sPend", c.pending, pct(c.pending, n), "de " + n + " cuentas");
+    setKpi("sOk", c.ok, pct(c.ok, n), c.exp ? c.exp + " caducada(s)" : "ninguna caducada");
+    setKpi("sDay", day, pct(day, c.ok + c.exp), "de " + (c.ok + c.exp) + " aprobadas");
+    var parts = [{ n: c.ok, c: "var(--ok)", l: "Activos" }, { n: c.exp, c: "var(--ex)", l: "Caducados" }, { n: c.pending, c: "var(--warn)", l: "Pendientes" }, { n: c.blocked, c: "var(--bad)", l: "Bloqueados" }];
+    setHtml("segUsers", seg(parts) + leg(parts)); setHtml("visUsers", seg(parts));
+    $("subUsers").textContent = n + " cuentas, " + day + " conectadas en 24 h";
 
-    $("pendBox").innerHTML = pend.length ? "<table><tr><th>Usuario</th><th>Nombre</th><th>Pedido</th><th></th></tr>" + pend.map(function (u) {
-      return "<tr><td>" + esc(u.username) + "</td><td>" + esc(u.name) + "</td><td>" + when(u.createdAt) + "</td>" +
-        "<td><button class='ok' data-a='approved' data-id='" + u.id + "'>Aprobar</button> <button class='bad' data-a='blocked' data-id='" + u.id + "'>Rechazar</button></td></tr>";
-    }).join("") + "</table>" : "<div class='empty'>No hay solicitudes pendientes.</div>";
-
-    $("userBox").innerHTML = users.length ? "<table><tr><th>Usuario</th><th>Nombre</th><th>Estado</th><th>Acceso</th><th>Última conexión</th><th></th></tr>" + users.map(function (u) {
-      var btns = (u.status === "approved" ? "<button class='bad' data-a='blocked' data-id='" + u.id + "'>Bloquear</button> " : "") +
-        "<button data-a='act' data-name='" + esc(u.username) + "'>Ver actividad</button> <button class='ok' data-a='d30' data-id='" + u.id + "'>+30 días</button> <button data-a='unl' data-id='" + u.id + "'>Ilimitado</button>";
-      return "<tr><td>" + esc(u.username) + "</td><td>" + esc(u.name) + "</td><td><span class='tag " + esc(u.status) + "'>" + esc(u.status) + "</span></td><td>" + expText(u) + "</td><td>" + when(u.lastSeen) + "</td><td>" + btns + " <button data-a='rec' data-id='" + u.id + "'>Código de recuperación</button> <button data-a='delete' data-id='" + u.id + "'>Borrar</button></td></tr>";
-    }).join("") + "</table>" : "<div class='empty'>Aún no hay usuarios.</div>";
+    $("subPend").textContent = pend.length ? pend.length + " persona(s) esperando que las aprobes" : "No hay solicitudes pendientes";
+    $("s-pend").classList.toggle("alert", pend.length > 0);
+    if (pend.length && firstPend) { firstPend = false; toggleSec("pend", true); }
+    $("pendBox").innerHTML = pend.length ? pend.map(function (u) {
+      return "<div class='xr'><div class='xh' style='cursor:default'><span class='av'>" + esc(String(u.username || "?").charAt(0).toUpperCase()) + "</span><span class='xn'><b>" + esc(u.username) + "</b><small>" + esc(u.name || "") + ", pidió " + when(u.createdAt) + "</small></span>" +
+        "<span class='btns'><button class='ok' data-a='approved' data-id='" + u.id + "'>Aprobar</button><button class='bad' data-a='blocked' data-id='" + u.id + "'>Rechazar</button></span></div></div>";
+    }).join("") : "<div class='empty'>Todo al día.</div>";
+    renderUserList(); renderStats();
   }
 
+  // Abrir y cerrar secciones, filas y formularios.
   document.addEventListener("click", function (e) {
+    var s = e.target.closest("[data-sec]"); if (s) return toggleSec(s.getAttribute("data-sec"));
+    var f = e.target.closest("[data-f]"); if (f) { var el = $(f.getAttribute("data-f")); el.classList.toggle("hide"); return; }
+    var t = e.target.closest("[data-t]"); if (!t) return;
+    var k = t.getAttribute("data-t");
+    if (k === "actmore") { actLimit += 40; return renderActs(); }
+    var row = t.closest(".xr"); if (!row) return;
+    row.classList.toggle("open"); openX[k] = row.classList.contains("open");
+  });
+
+document.addEventListener("click", function (e) {
     var b = e.target.closest("button[data-a]");
     if (!b) return;
     var id = b.dataset.id, a = b.dataset.a;
-    if (a === "act") { $("actUser").value = b.dataset.name; $("actWarn").checked = false; renderActs(); $("actBox").scrollIntoView({ behavior: "smooth" }); return; }
+    if (a === "act") { $("actUser").value = b.dataset.name; $("actWarn").checked = false; actLimit = 30; toggleSec("act", true); renderActs(); $("actBox").scrollIntoView({ behavior: "smooth" }); return; }
     if (a === "copy") { navigator.clipboard && navigator.clipboard.writeText(pretty(id)); b.textContent = "Copiada"; return; }
     if (a === "deltok") { if (confirm("¿Borrar esta clave?")) S.db.collection("tokens").doc(id).delete(); return; }
     if (a === "rec") return recoveryCode(id, b);
@@ -318,9 +509,10 @@
     try {
       var r = await b2Api("status");
       if (!r.ok) { el.textContent = "Última copia: no se pudo consultar (" + (r.j.error || "error") + ")."; return; }
-      if (r.j.none) { el.innerHTML = "<span style='color:#ffd58a'>Última copia: todavía no hay ninguna. Pulsa «Hacer copia ahora».</span>"; return; }
+      if (r.j.none) { el.innerHTML = "<span class='pill warn'>Todavía no hay ninguna copia. Pulsa «Hacer copia ahora».</span>"; $("subSys").textContent = "Todavía no hay copias"; return; }
       var d = new Date(r.j.t), old = Date.now() - r.j.t > 9 * 864e5, bad = !r.j.ok || old;
-      el.innerHTML = "<span style='color:" + (bad ? "#ff8a8a" : "#8fe3a5") + "'>" + (r.j.ok ? "✔" : "✖") + " Última copia: " + d.toLocaleString("es-ES") + (r.j.ok ? "" : " — con errores: " + esc((r.j.errors || []).join("; "))) + (old ? " — hace más de 9 días, revísalo" : "") + "</span>";
+      el.innerHTML = "<span class='pill " + (bad ? "bad" : "ok") + "'>" + (r.j.ok ? "✔" : "✖") + " Última copia: " + d.toLocaleString("es-ES") + "</span>" + (r.j.ok ? "" : " <span class='note'>Con errores: " + esc((r.j.errors || []).join("; ")) + "</span>") + (old ? " <span class='note'>Hace más de 9 días, revísalo.</span>" : "");
+      $("subSys").textContent = (bad ? "⚠ " : "") + "Última copia: " + d.toLocaleString("es-ES");
     } catch (e) { el.textContent = "Última copia: no se pudo consultar."; }
   }
   async function avisoNow() {
@@ -381,9 +573,10 @@
     offs.push(S.db.collection("games").orderBy("createdAt", "desc").onSnapshot(function (q) {
       games = q.docs.map(function (d) { var o = d.data(); o.id = d.id; return o; });
       var box = $("gameBox");
-      if (!games.length) { box.innerHTML = "<p style='padding:14px;color:var(--muted)'>Aún no has añadido juegos.</p>"; return; }
-      box.innerHTML = games.map(function (g) {
-        return "<div style='display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line)'><img src='" + esc(g.thumb) + "' style='width:48px;height:48px;object-fit:cover;border-radius:8px'><b style='flex:1'>" + esc(g.name) + "</b><span style='color:var(--muted);font-size:.8rem'>" + (g.gh ? "GitHub" : g.url ? "enlace" : "HTML") + "</span><button type='button' data-edit='" + g.id + "'>Editar</button><button type='button' data-del='" + g.id + "'>Borrar</button></div>"; }).join("");
+      $("subGames").textContent = games.length ? games.length + " juego(s) añadidos por ti" : "Aún no has añadido juegos";
+      if (!games.length) { box.innerHTML = "<div class='empty'>Aún no has añadido juegos.</div>"; return; }
+      box.innerHTML = "<div class='gg'>" + games.map(function (g) {
+        return "<div class='gc'><img src='" + esc(g.thumb) + "' alt=''><div><b>" + esc(g.name) + "</b><small>" + (g.gh ? "GitHub" : g.url ? "Enlace" : "HTML") + "</small><span class='btns' style='margin-top:auto'><button type='button' data-edit='" + g.id + "'>Editar</button><button type='button' class='bad' data-del='" + g.id + "'>Borrar</button></span></div></div>"; }).join("") + "</div>";
       box.querySelectorAll("[data-del]").forEach(function (b) { b.onclick = function () { if (confirm("¿Borrar este juego?")) S.db.collection("games").doc(b.getAttribute("data-del")).delete(); }; });
       box.querySelectorAll("[data-edit]").forEach(function (b) { b.onclick = function () { startEdit(b.getAttribute("data-edit")); }; });
     }));
@@ -422,7 +615,7 @@
   function slug(n) { return String(n || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80); }
   function startEdit(id) {
     var g = games.find(function (x) { return x.id === id; }); if (!g) return;
-    editId = id; $("gName").value = g.name || ""; $("gUrl").value = g.url || ""; $("gGh").value = g.gh ? "https://github.com/" + g.gh.user + "/" + g.gh.repo + (g.gh.ref ? "/tree/" + g.gh.ref + (g.gh.dir ? "/" + g.gh.dir : "") : "") : ""; $("gGhMsg").textContent = "";
+    toggleSec("games", true); $("fGame").classList.remove("hide"); editId = id; $("gName").value = g.name || ""; $("gUrl").value = g.url || ""; $("gGh").value = g.gh ? "https://github.com/" + g.gh.user + "/" + g.gh.repo + (g.gh.ref ? "/tree/" + g.gh.ref + (g.gh.dir ? "/" + g.gh.dir : "") : "") : ""; $("gGhMsg").textContent = "";
     $("gImg").required = false; $("gBtn").textContent = "Guardar cambios"; $("gCancel").classList.remove("hide");
     $("gMsg").textContent = "Editando «" + g.name + "». Deja la imagen o el archivo vacíos para conservar los actuales.";
     $("gameForm").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -510,39 +703,52 @@
     } catch (e) { m.textContent = "Error: " + (e.message || e); }
   };
 
-  // ---- Reportes de juegos rotos ----
+    // ---- Reportes de juegos rotos ----
   function renderReports() {
     var by = {};
     var reqs = reports.filter(function (r) { return String(r.game).indexOf("💡") === 0; });
     $("reqBox").innerHTML = !reqs.length ? "<div class='empty'>Nadie ha pedido juegos todavía.</div>" : reqs.map(function (r) {
-      return "<div style='display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap'><b style='flex:1;min-width:160px'>" + esc(String(r.game).slice(2)) + "</b><span style='color:var(--muted);font-size:.8rem'>" + esc(r.username) + " · " + when(r.ts) + "</span><button type='button' data-rq='" + esc(r.id) + "'>Hecho / descartar</button></div>";
+      return "<div class='tk'><b style='flex:1;min-width:160px'>" + esc(String(r.game).slice(2)) + "</b><span class='note'>" + esc(r.username) + ", " + when(r.ts) + "</span><button type='button' class='bad' data-rq='" + esc(r.id) + "'>Borrar</button></div>";
     }).join("");
     $("reqBox").querySelectorAll("[data-rq]").forEach(function (b) { b.onclick = function () { S.db.collection("reports").doc(b.getAttribute("data-rq")).delete(); }; });
     var rep = reports.filter(function (r) { return String(r.game).indexOf("💡") !== 0; });
     rep.forEach(function (r) { var k = slug(r.game); (by[k] = by[k] || { game: r.game, users: [], ids: [] }); by[k].users.push(r.username); by[k].ids.push(r.id); });
     var hid = {}; hiddenList.forEach(function (h) { hid[h.id] = 1; });
     var keys = Object.keys(by).sort(function (a, b) { return by[b].users.length - by[a].users.length; });
+    var mx = keys.length ? by[keys[0]].users.length : 1;
     $("repBox").innerHTML = !keys.length ? "<div class='empty'>Nadie ha reportado juegos rotos.</div>" : keys.map(function (k) {
-      var g = by[k];
-      return "<div style='display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap'><b style='flex:1;min-width:160px'>" + esc(g.game) + "</b><span style='color:var(--muted);font-size:.8rem'>" + g.users.length + " reporte(s): " + esc(g.users.slice(0, 4).join(", ")) + "</span>" +
-        (hid[k] ? "<span class='tag exp'>Oculto</span>" : "<button type='button' data-hide='" + esc(k) + "' data-name='" + esc(g.game) + "'>Ocultar en Steam</button>") +
-        "<button type='button' data-clear='" + esc(g.ids.join(",")) + "'>Descartar</button></div>";
+      var g = by[k], key = "r:" + k;
+      return "<div class='xr" + xcls(key) + "'><button type='button' class='xh' data-t='" + esc(key) + "'><span class='xn'><b>" + esc(g.game) + "</b></span><span class='xm' style='width:160px'><span class='mbar'><i style='width:" + Math.max(8, Math.round(g.users.length / mx * 100)) + "%;background:var(--bad)'></i></span><b style='color:var(--text)'>" + g.users.length + "</b></span>" + (hid[k] ? "<span class='tag exp'>Oculto</span>" : "") + "<span class='chev'></span></button>" +
+        "<div class='xd' style='padding-left:2px'><div class='kv'><div><small>Lo han reportado</small>" + esc(g.users.slice(0, 12).join(", ")) + (g.users.length > 12 ? " y " + (g.users.length - 12) + " más" : "") + "</div></div><div class='btns'>" +
+        (hid[k] ? "" : "<button type='button' data-hide='" + esc(k) + "' data-name='" + esc(g.game) + "'>Ocultar en Steam</button>") +
+        "<button type='button' data-clear='" + esc(g.ids.join(",")) + "'>Descartar reportes</button></div></div></div>";
     }).join("");
     $("repBox").querySelectorAll("[data-hide]").forEach(function (b) { b.onclick = function () { S.db.collection("hiddenGames").doc(b.getAttribute("data-hide")).set({ name: b.getAttribute("data-name") }); }; });
     $("repBox").querySelectorAll("[data-clear]").forEach(function (b) { b.onclick = function () { b.getAttribute("data-clear").split(",").forEach(function (id) { S.db.collection("reports").doc(id).delete(); }); }; });
-    $("hidBox").innerHTML = !hiddenList.length ? "" : "<div style='padding:10px 14px;color:var(--muted);font-size:.85rem'>Juegos ocultos en Steam</div>" + hiddenList.map(function (h) {
-      return "<div style='display:flex;align-items:center;gap:12px;padding:8px 14px;border-top:1px solid var(--line)'><b style='flex:1'>" + esc(h.name) + "</b><button type='button' data-show='" + esc(h.id) + "'>Volver a mostrar</button></div>"; }).join("");
+    $("hidBox").innerHTML = !hiddenList.length ? "" : "<h3>Ocultos en Steam</h3>" + hiddenList.map(function (h) {
+      return "<div class='tk'><b style='flex:1'>" + esc(h.name) + "</b><button type='button' data-show='" + esc(h.id) + "'>Volver a mostrar</button></div>"; }).join("");
     $("hidBox").querySelectorAll("[data-show]").forEach(function (b) { b.onclick = function () { S.db.collection("hiddenGames").doc(b.getAttribute("data-show")).delete(); }; });
+    $("subRep").textContent = rep.length + " reporte(s) en " + keys.length + " juego(s), " + reqs.length + " petición(es)";
+    $("visRep").innerHTML = keys.slice(0, 3).map(function (k) {
+      return "<div class='hb'><span>" + esc(by[k].game) + "</span><div class='tr'><i style='width:" + Math.max(6, Math.round(by[k].users.length / mx * 100)) + "%;background:var(--bad)'></i></div><b>" + by[k].users.length + "</b></div>";
+    }).join("");
   }
 
   // ---- Estadísticas ----
   function top(map, n) { return Object.keys(map).sort(function (a, b) { return map[b] - map[a]; }).slice(0, n); }
+  function hbars(map, n, none, key) {
+    var ks = top(map, 15); if (!ks.length) return "<div class='empty'>" + none + "</div>";
+    var mx = map[ks[0]] || 1;
+    return "<div class='xr lst" + xcls(key) + "'>" + ks.map(function (k, i) {
+      return "<div class='hb" + (i >= n ? " extra" : "") + "'><span title='" + esc(k) + "'>" + esc(k) + "</span><div class='tr'><i style='width:" + Math.max(4, Math.round(map[k] / mx * 100)) + "%'></i></div><b>" + map[k] + "</b></div>";
+    }).join("") + (ks.length > n ? "<button type='button' class='moreb' data-t='" + key + "'><span class='m1'>Ver más información</span><span class='m2'>Ver menos</span></button>" : "") + "</div>";
+  }
   function renderStats() {
-    var now = Date.now(), day = 864e5, g = {}, u = {}, v24 = 0, v7 = 0, visitors = {};
+    var now = Date.now(), day = 864e5, g = {}, u = {}, v24 = 0, visitors = {};
     acts.forEach(function (a) {
       var t = a.ts && a.ts.toMillis ? a.ts.toMillis() : 0;
       if (String(a.page).indexOf("juego:") === 0) { var n = a.page.slice(6); g[n] = (g[n] || 0) + 1; }
-      else { if (now - t < day) v24++; if (now - t < 7 * day) v7++; }
+      else if (now - t < day) v24++;
       if (a.username) u[a.username] = (u[a.username] || 0) + 1;
       if (now - t < 7 * day && a.username) visitors[a.username] = 1;
     });
@@ -551,23 +757,22 @@
       if (x.status !== "approved") return;
       var e = expOf(x); if (e === null || e > now) { active++; if (e !== null && e - now < 7 * day) soon++; }
     });
-    function card(t, v) { return "<div style='flex:1;min-width:120px;background:rgba(255,255,255,.05);border-radius:12px;padding:10px 12px'><div style='font-size:1.4rem;font-weight:700'>" + v + "</div><div style='font-size:.8rem;color:var(--muted)'>" + t + "</div></div>"; }
-    function list(map, none) { var k = top(map, 8); return k.length ? k.map(function (n) { return "<div style='display:flex;justify-content:space-between;gap:10px;padding:3px 0'><span>" + esc(n) + "</span><b>" + map[n] + "</b></div>"; }).join("") : "<span style='color:var(--muted)'>" + none + "</span>"; }
+    var nv = Object.keys(visitors).length;
+    setKpi("sVis", nv, pct(nv, active), v24 + " visita(s) en 24 h");
     var days = [], perDay = {};
     for (var di = 13; di >= 0; di--) { var dd = new Date(now - di * day), key = dd.toISOString().slice(0, 10); days.push(key); perDay[key] = {}; }
     acts.forEach(function (a) { var t = a.ts && a.ts.toMillis ? a.ts.toMillis() : 0; if (!t || !a.username) return; var k2 = new Date(t).toISOString().slice(0, 10); if (perDay[k2]) perDay[k2][a.username] = 1; });
     var counts = days.map(function (k2) { return Object.keys(perDay[k2]).length; }), mx = Math.max.apply(null, counts.concat([1]));
-    var chart = "<div style='color:var(--muted);font-size:.85rem;margin-bottom:6px'>Usuarios distintos por día (últimos 14 días)</div><div style='display:flex;align-items:flex-end;gap:4px;height:90px;margin-bottom:6px'>" +
-      counts.map(function (c, i) { return "<div title='" + days[i] + ": " + c + "' style='flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%'><span style='font-size:.65rem;color:var(--muted)'>" + c + "</span><div style='width:100%;height:" + Math.max(3, Math.round(c / mx * 62)) + "px;border-radius:4px 4px 0 0;background:linear-gradient(180deg,#8b6bff,#c026d3)'></div></div>"; }).join("") +
-      "</div><div style='display:flex;justify-content:space-between;color:var(--muted);font-size:.65rem;margin-bottom:16px'><span>" + days[0].slice(5) + "</span><span>" + days[13].slice(5) + "</span></div>";
-    $("statsBox").innerHTML = "<div style='display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px'>" +
-      card("Cuentas activas", active) + card("Caducan en 7 días", soon) + card("Visitas (24 h)", v24) + card("Visitas (7 días)", v7) + card("Usuarios distintos (7 días)", Object.keys(visitors).length) + "</div>" +
-      chart + "<div style='display:flex;gap:24px;flex-wrap:wrap'><div style='flex:1;min-width:220px'><div style='color:var(--muted);font-size:.85rem;margin-bottom:6px'>Juegos más abiertos</div>" + list(g, "Aún sin datos (se empieza a contar ahora).") + "</div>" +
-      "<div style='flex:1;min-width:220px'><div style='color:var(--muted);font-size:.85rem;margin-bottom:6px'>Usuarios más activos</div>" + list(u, "Sin actividad.") + "</div></div>" +
-      "<div style='color:var(--muted);font-size:.75rem;margin-top:10px'>Basado en las últimas 1500 acciones registradas.</div>";
+    var chart = "<div class='chart'>" + counts.map(function (c, i) {
+      return "<div class='col" + (i === 13 ? " now" : "") + "' title='" + days[i] + ": " + c + " usuario(s)'><span>" + c + "</span><div class='bw'><i style='height:" + Math.max(3, Math.round(c / mx * 100)) + "%'></i></div></div>";
+    }).join("") + "</div><div class='axis'><span>" + days[0].slice(5) + "</span><span>hoy</span></div>";
+    $("statsBox").innerHTML = "<div class='card'><div class='chead'><h3>Usuarios distintos por día, últimos 14 días</h3>" + (soon ? "<span class='pill warn'>" + soon + " cuenta(s) caduca(n) en 7 días</span>" : "") + "</div>" + chart + "</div>" +
+      "<div class='cols' style='margin-top:12px'><div class='card'><h3>Juegos más abiertos</h3>" + hbars(g, 5, "Aún sin datos.", "top:g") + "</div>" +
+      "<div class='card'><h3>Usuarios más activos</h3>" + hbars(u, 5, "Sin actividad.", "top:u") + "</div></div>" +
+      "<p class='note' style='margin:8px 2px 0'>Basado en las últimas 1500 acciones registradas.</p>";
   }
 
-  $("out").onclick = function () { offs.forEach(function (f) { f(); }); S.auth.signOut().then(function () { location.reload(); }); };
+$("out").onclick = function () { offs.forEach(function (f) { f(); }); S.auth.signOut().then(function () { location.reload(); }); };
 
   $("loginForm").addEventListener("submit", async function (ev) {
     ev.preventDefault(); $("gateErr").textContent = "";
