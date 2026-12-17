@@ -2,7 +2,7 @@
 // Los juegos guardan en localStorage y comparten origen con class.html, así que basta este script ahí.
 // Guarda cada clave en Firestore: users/{uid}/saves/k_{clave}. Ver reglas en firestore.rules.
 (function () {
-  var META = "cyb_sync", MAX = 3000000, LIM = 280000, POLL = 30000, WAIT = 6000;
+  var META = "cyb_sync", MAX = 3000000, LIM = 280000, POLL = 10000, WAIT = 6000;
   var st = { user: null, uid: null, db: null, h: {}, hi: {}, pulled: false, busy: false, started: false };
   var IDB_NAME = "isaac-saves", IDB_STORE = "files", IDB_MAX = 20000000, IP = "i_";   // The Binding of Isaac: IndexedDB isaac-saves/files
 
@@ -83,7 +83,7 @@
   function col() { return st.db.collection("users").doc(st.uid).collection("saves"); }
 
   // Baja las partidas de la nube y las deja en localStorage.
-  async function pull() {
+  async function pull(skipIdb) {
     var qs = await col().get();
     var m = loadMeta();
     if (m.uid && m.uid !== st.uid) {           // otra persona usó este navegador: fuera sus partidas locales
@@ -104,7 +104,7 @@
       if (lv !== undefined && st.h[k] && st.h[k] !== hash(lv)) continue;   // lo local es más reciente: se subirá
       try { localStorage.setItem(k, v); st.h[k] = hash(v); } catch (e) {}
     }
-    try { await pullIdb(); } catch (e) {}
+    if (!skipIdb) { try { await pullIdb(); } catch (e) {} }
     st.pulled = true; saveMeta();
   }
 
@@ -190,9 +190,18 @@
     st.busy = false;
   }
 
+  // Vuelve a bajar de la nube lo que haya cambiado en otros dispositivos (lo local sin subir nunca se pisa).
+  async function refresh(withIdb) {
+    if (!st.pulled || st.busy) return;
+    st.busy = true;
+    try { await pull(!withIdb); } catch (e) {}
+    st.busy = false;
+  }
+  var n = 0, hiddenAt = 0;
   async function tick() {
     if (!st.pulled) { try { await pull(); } catch (e) { return; } }
-    push();
+    else if (++n % 3 === 0 && !document.hidden) await refresh(false);   // cada ~30 s
+    await push();
   }
 
   window.CyberSync = {
@@ -206,11 +215,15 @@
       ]).then(function () {
         if (st.started) return; st.started = true;
         setInterval(tick, POLL);
-        document.addEventListener("visibilitychange", function () { if (document.hidden) push(); });
+        document.addEventListener("visibilitychange", function () {
+          if (document.hidden) { hiddenAt = Date.now(); push(); }
+          else if (hiddenAt && Date.now() - hiddenAt > 15000) refresh(true).then(push);   // al volver, se pone al día
+        });
         window.addEventListener("pagehide", push);
         tick();
       });
     },
-    flush: push
+    flush: push,
+    refresh: refresh
   };
 })();
