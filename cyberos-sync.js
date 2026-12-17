@@ -106,6 +106,7 @@
     }
     if (!skipIdb) { try { await pullIdb(); } catch (e) {} }
     st.pulled = true; saveMeta();
+    try { localStorage.setItem("cyb_tabsync", "1"); } catch (e) {}   // lo usan las pestañas nuevas (cyberos-tabsync.js)
   }
 
   function apiHeaders() { return st.user.getIdToken().then(function (t) { return { Authorization: "Bearer " + t }; }); }
