@@ -185,6 +185,7 @@
           <div class="btns" style="align-items:center">
             <input id="gfN" type="number" min="1" max="99999" value="730" style="width:110px" aria-label="Cantidad de tickets">
             <button type="button" class="pri" id="gfAll">A todas las cuentas aprobadas</button>
+            <button type="button" id="gfMe">A mí (administrador)</button>
           </div>
           <span id="gfMsg" class="note">Se les suman cuando abran CyberOS de nuevo (con la página cerrada del todo) o una pestaña nueva del juego; quien aún no tenga partida de PvZ2 lo recibe al crearla. Los tickets de ese evento caducan cada sábado a medianoche según el reloj del juego; eso no se puede alargar desde aquí.</span>
         </div>
@@ -529,8 +530,10 @@ document.addEventListener("click", function (e) {
   $("gfAll").onclick = function () {
     // A todas las cuentas aprobadas: quien aún no tiene partida de PvZ2 lo recibirá cuando la cree.
     var ids = users.filter(function (u) { return u.status === "approved"; }).map(function (u) { return u.id; });
+    var me = S.auth.currentUser && S.auth.currentUser.uid; if (me && ids.indexOf(me) < 0) ids.push(me);   // el administrador no está en la lista de usuarios
     giftTickets(ids, $("gfAll"));
   };
+  $("gfMe").onclick = function () { var me = S.auth.currentUser && S.auth.currentUser.uid; giftTickets(me ? [me] : [], $("gfMe")); };
   async function b2Last() {
     var el = document.getElementById("b2Last");
     try {
