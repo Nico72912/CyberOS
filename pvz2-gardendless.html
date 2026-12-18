@@ -40,7 +40,8 @@
   fetch(location.origin + "/api/role", { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (j) {
     if (!j || !j.admin) return;
     admin = true; st.remove();
-    // En móvil no hay tecla F9: botón pequeño que abre y cierra el panel.
+    // En móvil no hay tecla F9: botón pequeño que abre y cierra el panel (en ordenador no se muestra: se usa F9).
+    if (!(window.matchMedia && matchMedia("(hover:none) and (pointer:coarse)").matches)) return;
     var b = document.createElement("button"); b.textContent = "⚙ Trucos"; b.type = "button";
     b.style.cssText = "position:fixed;left:8px;top:8px;z-index:2147483000;border:1px solid #fff6;border-radius:8px;background:rgba(0,0,0,.65);color:#fff;font:600 12px system-ui;padding:6px 10px;opacity:.75";
     b.onclick = function () { ["keydown", "keyup"].forEach(function (t) { document.dispatchEvent(new KeyboardEvent(t, { key: "F9", code: "F9", keyCode: 120, bubbles: true })); window.dispatchEvent(new KeyboardEvent(t, { key: "F9", code: "F9", keyCode: 120, bubbles: true })); }); };
