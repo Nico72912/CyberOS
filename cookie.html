@@ -3,6 +3,15 @@
 <head>
 
 <meta charset="UTF-8">
+<script>
+// Cookie Clicker no funciona dentro de otra página (lo bloquea el propio juego): desde CyberOS se abre en una pestaña nueva.
+if (top !== self) {
+  document.addEventListener("DOMContentLoaded", function () {
+    document.documentElement.innerHTML = '<head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Cookie Clicker</title></head><body style="margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#150f24;color:#eee8ff;font:16px system-ui,sans-serif;text-align:center;padding:24px"><div style="font-size:56px">🍪</div><b style="font-size:22px">Cookie Clicker se juega en una pestaña nueva</b><span style="color:#a99cd6;max-width:420px">El juego no funciona dentro de otra página. Tu partida se guarda en tu cuenta igual.</span><a id="go" target="_blank" rel="noopener" style="background:#8b5cf6;color:#fff;font-weight:700;text-decoration:none;padding:12px 22px;border-radius:12px">Jugar ahora</a></body>';
+    var a = document.getElementById("go"); a.href = location.href;
+  });
+}
+</script>
 <!-- Los archivos del juego (img, sonidos, idiomas…) se cargan de tu repo Nico72912/cookieclicker vía jsDelivr -->
 <base href="https://cdn.jsdelivr.net/gh/Nico72912/cookieclicker@main/">
 <script>

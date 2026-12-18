@@ -167,7 +167,7 @@
     panel = h("div", { id: "cyed", role: "dialog", "aria-label": "Editor de Cookie Clicker" }, [h("header", {}, [h("b", { text: "🍪 Editor de Cookie Clicker" }), close]), nav, body]);
     document.body.appendChild(panel);
     var op = h("button", { id: "cyed-open", text: "🍪", title: "Abrir el editor (Ctrl + Ñ)", "aria-label": "Abrir el editor", on: { click: toggle } });
-    document.body.appendChild(op);
+    if (window.matchMedia && matchMedia("(hover:none) and (pointer:coarse)").matches) document.body.appendChild(op);   // solo en móvil; en ordenador se usa Ctrl + Ñ
   }
   function toggle() {
     if (!panel) build();
