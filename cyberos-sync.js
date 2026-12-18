@@ -3,7 +3,7 @@
 // Guarda cada clave en Firestore: users/{uid}/saves/k_{clave}. Ver reglas en firestore.rules.
 (function () {
   var META = "cyb_sync", MAX = 3000000, LIM = 280000, POLL = 10000, WAIT = 6000;
-  var st = { user: null, uid: null, db: null, h: {}, hi: {}, pulled: false, busy: false, started: false };
+  var st = { err: {}, last: 0, user: null, uid: null, db: null, h: {}, hi: {}, pulled: false, busy: false, started: false };
   var IDB_NAME = "isaac-saves", IDB_STORE = "files", IDB_MAX = 20000000, IP = "i_";   // The Binding of Isaac: IndexedDB isaac-saves/files
 
   // ---- The Binding of Isaac guarda en IndexedDB, no en localStorage ----
@@ -102,6 +102,7 @@
       var lv = local[k];
       if (lv === v) { st.h[k] = hash(v); continue; }
       if (lv !== undefined && st.h[k] && st.h[k] !== hash(lv)) continue;   // lo local es más reciente: se subirá
+      if ((localStorage.getItem(k) === null ? undefined : localStorage.getItem(k)) !== lv) continue;   // el juego guardó mientras tanto: lo suyo es más nuevo
       try { localStorage.setItem(k, v); st.h[k] = hash(v); } catch (e) {}
     }
     if (!skipIdb) { try { await pullIdb(); } catch (e) {} }
@@ -193,17 +194,16 @@
     st.busy = true;
     try {
       var cur = snap(), keys = Object.keys(cur).filter(function (k) { return st.h[k] !== hash(cur[k]); });
-      var ts = firebase.firestore.FieldValue.serverTimestamp(), i = 0;
-      while (i < keys.length) {
-        var b = st.db.batch(), size = 0, part = [];
-        while (i < keys.length && part.length < 100 && size < 1.5e6) {
-          var k = keys[i++], pv = await pack(cur[k]);
-          if (pv === null) { st.h[k] = hash(cur[k]); continue; }          // demasiado grande incluso comprimida: se omite
-          size += pv.length; part.push(k);
-          b.set(col().doc("k_" + encodeURIComponent(k)), { v: pv, t: ts });
-        }
-        if (part.length) await b.commit();
-        part.forEach(function (k) { st.h[k] = hash(cur[k]); });
+      var ts = firebase.firestore.FieldValue.serverTimestamp();
+      // Cada clave se sube por separado: si una falla (por tamaño o permisos) no bloquea a las demás.
+      for (var i = 0; i < keys.length; i++) {
+        var k = keys[i];
+        try {
+          var pv = await pack(cur[k]);
+          if (pv === null) { st.err[k] = "demasiado grande para la nube"; continue; }
+          await col().doc("k_" + encodeURIComponent(k)).set({ v: pv, t: ts });
+          st.h[k] = hash(cur[k]); delete st.err[k]; st.last = Date.now();
+        } catch (e) { st.err[k] = String(e && (e.code || e.message) || e).slice(0, 80); }
       }
       if (keys.length) saveMeta();
       await pushIdb();
@@ -243,6 +243,11 @@
         window.addEventListener("pagehide", push);
         tick();
       });
+    },
+    status: function () {
+      var cur = snap();
+      return { uid: st.uid, pulled: st.pulled, lastPush: st.last, errors: st.err,
+        keys: Object.keys(cur).map(function (k) { return { k: k, chars: cur[k].length, subida: st.h[k] === hash(cur[k]) }; }) };
     },
     flush: push,
     refresh: refresh
